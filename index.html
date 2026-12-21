@@ -64,6 +64,7 @@ h2,h3{color:var(--v);margin-top:0}
     <button data-c="camisas">Camisas</button>
     <button data-c="termos">Termos</button>
     <button data-c="cases">Cases para celular</button>
+    <button onclick="irSeguir()">Sigue tu pedido</button>
   </nav>
   <div style="display:flex;gap:8px">
     <button id="btnCart">🛒 Carrito<span class="badge" id="nCart">0</span></button>
@@ -78,7 +79,7 @@ h2,h3{color:var(--v);margin-top:0}
 </section>
 
 <main class="wrap">
-  <section class="seguir">
+  <section class="seguir" id="seguir">
   <h3>Sigue tu pedido</h3>
   <p class="tag">Escribe el código que recibiste al confirmar tu compra. Ejemplo: MX-ABC123</p>
   <div class="fila"><input id="codP" placeholder="Código de pedido"><button class="pri" onclick="seguir()">Ver estado</button></div>
@@ -348,8 +349,10 @@ async function seguir(){
   $('#resP').innerHTML=`Pedido <b>${esc(p.codigo)}</b> · Estado: <b>${esc(p.estado)}</b> · Fecha: ${new Date(p.creado).toLocaleDateString('es-CO')}`;
 }
 
+function irSeguir(){document.getElementById('seguir').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('#codP').focus(),400)}
+
 // ===== Inicio =====
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>ir(b.dataset.c));
+document.querySelectorAll('nav button[data-c]').forEach(b=>b.onclick=()=>ir(b.dataset.c));
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tabAdm(b.dataset.t));
 $('#btnCart').onclick=()=>abrir('mCart');
 $('#btnPedir').onclick=pedir;
