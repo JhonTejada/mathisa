@@ -79,12 +79,7 @@ h2,h3{color:var(--v);margin-top:0}
 </section>
 
 <main class="wrap">
-  <section class="seguir" id="seguir">
-  <h3>Sigue tu pedido</h3>
-  <p class="tag">Escribe el código que recibiste al confirmar tu compra. Ejemplo: MX-ABC123</p>
-  <div class="fila"><input id="codP" placeholder="Código de pedido"><button class="pri" onclick="seguir()">Ver estado</button></div>
-  <div id="resP" class="tag" style="margin-top:12px"></div>
-</section>
+  
   <div class="filtros" id="filtros"></div>
   <div class="grid" id="grid"><p class="tag">Cargando productos...</p></div>
 </main>
@@ -92,6 +87,15 @@ h2,h3{color:var(--v);margin-top:0}
 <a class="fl" id="wa" target="_blank" rel="noopener" title="Escríbenos por WhatsApp">
   <svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg>
 </a>
+
+<!-- Sigue tu pedido -->
+<div class="modal" id="mSeguir"><div class="caja" style="max-width:520px">
+  <button class="x" onclick="cerrar('mSeguir')">✕</button>
+  <h2>Sigue tu pedido</h2>
+  <p class="tag">Escribe el código que recibiste al confirmar tu compra. Ejemplo: MX-ABC123</p>
+  <div class="fila"><input id="codP" placeholder="Código de pedido"><button class="pri" onclick="seguir()">Ver estado</button></div>
+  <div id="resP" class="tag" style="margin-top:12px"></div>
+</div></div>
 
 <!-- Personalizar -->
 <div class="modal" id="mPers"><div class="caja">
@@ -349,7 +353,7 @@ async function seguir(){
   $('#resP').innerHTML=`Pedido <b>${esc(p.codigo)}</b> · Estado: <b>${esc(p.estado)}</b> · Fecha: ${new Date(p.creado).toLocaleDateString('es-CO')}`;
 }
 
-function irSeguir(){document.getElementById('seguir').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('#codP').focus(),400)}
+function irSeguir(){$('#resP').textContent='';abrir('mSeguir');setTimeout(()=>$('#codP').focus(),200)}
 
 // ===== Inicio =====
 document.querySelectorAll('nav button[data-c]').forEach(b=>b.onclick=()=>ir(b.dataset.c));
