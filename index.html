@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MATHISA</title>
+<link rel="icon" type="image/png" href="logo.png?v=2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
 <style>
 :root{--n:#1f1f1f;--c:#2a2a2a;--v:#bdb5a8;--t:#e8e8e8;--g:#9a9a9a}
@@ -77,16 +78,16 @@ h2,h3{color:var(--v);margin-top:0}
 </section>
 
 <main class="wrap">
-  <div class="filtros" id="filtros"></div>
-  <div class="grid" id="grid"><p class="tag">Cargando productos...</p></div>
-</main>
-
-<section class="seguir">
+  <section class="seguir">
   <h3>Sigue tu pedido</h3>
   <p class="tag">Escribe el código que recibiste al confirmar tu compra. Ejemplo: MX-ABC123</p>
   <div class="fila"><input id="codP" placeholder="Código de pedido"><button class="pri" onclick="seguir()">Ver estado</button></div>
   <div id="resP" class="tag" style="margin-top:12px"></div>
 </section>
+  <div class="filtros" id="filtros"></div>
+  <div class="grid" id="grid"><p class="tag">Cargando productos...</p></div>
+</main>
+
 <a class="fl" id="wa" target="_blank" rel="noopener" title="Escríbenos por WhatsApp">
   <svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg>
 </a>
