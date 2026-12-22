@@ -229,7 +229,7 @@ function render(){
   $('#filtros').innerHTML=cat==='cases'?`<select style="width:auto" onchange="sub=this.value;renderGrid()"><option value="">Todas las marcas</option><option value="Xiaomi">Xiaomi</option><option value="iPhone">iPhone</option></select>`:'';
   renderGrid(); renderCart();
 }
-function flat(p){const s=p.cat==='camisas'?svgCamisa(modeloDe(p.nombre),'frente',false):SVG[p.cat];return s.split('#1c1c1c').join('#cfcfcf')}
+function flat(p){if(p.cat==='camisas')return `<div style="height:194px;width:172px;background:url(camisas360.webp) 0% ${FILA[modeloDe(p.nombre)]*50}% / 400% 300%"></div>`;return SVG[p.cat].split('#1c1c1c').join('#cfcfcf')}
 function renderGrid(){
   const l=prods.filter(p=>p.cat===cat&&(!sub||p.sub===sub));
   $('#grid').innerHTML=l.map(p=>`<div class="card"><div class="foto">${p.imagen?`<img src="${esc(p.imagen)}" alt="">`:flat(p)}</div><div class="info"><div>${esc(p.nombre)}</div>${p.sub?`<div class="tag">Marca: ${esc(p.sub)}</div>`:''}<div class="precio">${COP(p.precio)}</div><button class="pri" onclick="personalizar(${p.id})">Personalizar y comprar</button></div></div>`).join('')||'<p class="tag">No hay productos en esta categoría.</p>';
@@ -240,6 +240,42 @@ let ang=0, rot=null, drag3=null, ren3=null, scene3=null, cam3=null, grupo=null, 
 let canvasF=null, canvasA=null, texF=null, texA=null;
 const imgs={};
 const st=$('#stage');
+
+// ===== Fotos 360 de las camisetas (archivo camisas360.webp) =====
+// Filas: camiseta, polo, esqueleto. Columnas: 0°, 45°, 90° y 180°
+const HOJA=new Image(); HOJA.onload=()=>{if(actual&&$('#mPers').classList.contains('on'))actualizarTex()}; HOJA.src='camisas360.webp';
+const FILA={camiseta:0,polo:1,esqueleto:2};
+// [ángulo, columna, en espejo]. 270° y 315° son el reflejo de 90° y 45°
+const VISTAS=[[0,0,false],[45,1,false],[90,2,false],[180,3,false],[270,2,true],[315,1,true]];
+const vistaDe=a=>VISTAS.reduce((m,v)=>{const d=Math.abs(((a-v[0]+540)%360)-180);return d<m[1]?[v,d]:m},[VISTAS[0],999])[0];
+const capa=document.createElement('canvas');
+const vista=document.createElement('canvas'); vista.width=680; vista.height=800;
+const esFoto=()=>!!actual&&actual.cat==='camisas';
+// Los colores muy oscuros se aclaran un poco para que no se pierdan los pliegues
+const colorCamisa=n=>{if(!n||n==='Único')return '#ffffff';const x=hexDe(n);return 'rgb('+[1,3,5].map(i=>Math.max(parseInt(x.substr(i,2),16),42)).join(',')+')'};
+function pintarCamisa(cv,fila,angulo,color,disenos,imagen){
+  const W=cv.width, H=cv.height, [a,c,espejo]=vistaDe(angulo), alto=W*360/320, y=(H-alto)/2;
+  capa.width=W; capa.height=H;
+  const g=capa.getContext('2d');
+  const foto=()=>{g.save(); if(espejo){g.translate(W,0);g.scale(-1,1)} g.drawImage(HOJA,c*320,fila*360,320,360,0,y,W,alto); g.restore()};
+  foto();
+  g.globalCompositeOperation='multiply'; g.fillStyle=color; g.fillRect(0,0,W,H);
+  g.globalCompositeOperation='destination-in'; foto();
+  const v=(a===90||a===270)?null:disenos[a===180?'atras':'frente'];
+  const im=v&&imagen(v.img);
+  if(im){
+    const diag=a===45||a===315, base=v.w/100*W, w=diag?base*0.8:base, hh=base*im.height/im.width;
+    const x=v.x/100*W+(diag?(base-w)/2+(a===45?-0.06:0.06)*W:0);
+    g.globalCompositeOperation='source-atop'; g.drawImage(im,x,v.y/100*H,w,hh);
+    g.globalCompositeOperation='multiply'; g.globalAlpha=0.45; foto(); g.globalAlpha=1;
+    g.globalCompositeOperation='destination-in'; foto();
+  }
+  g.globalCompositeOperation='source-over';
+  const o=cv.getContext('2d'); o.clearRect(0,0,W,H); o.drawImage(capa,0,0);
+}
+function dibujarFoto(){
+  pintarCamisa(vista,FILA[modeloDe(actual.nombre)],ang,colorCamisa($('#color').value),lados,src=>{const i=imgDe(src);return i.complete&&i.naturalWidth?i:null});
+}
 
 // Contorno de la prenda o del producto, en coordenadas de 300 x 360
 function formaDe(){
@@ -272,12 +308,14 @@ function crearEscena(){
   texF=new THREE.CanvasTexture(canvasF); texA=new THREE.CanvasTexture(canvasA);
 }
 function ajustar(){
+  if(esFoto())return;
   const w=st.clientWidth, h=st.clientHeight;
   if(!w||!h||!ren3)return;
   ren3.setSize(w,h,false); cam3.aspect=w/h; cam3.updateProjectionMatrix(); ren3.render(scene3,cam3);
 }
 // Construye la prenda 3D: cuerpo de color y dos caras con el diseño
 function construir(){
+  if(esFoto()){dibujarFoto();return}
   if(!ren3)crearEscena();
   if(grupo)scene3.remove(grupo);
   grupo=new THREE.Group(); scene3.add(grupo);
@@ -319,6 +357,7 @@ function dibujarLado(cv,l,col){
   g.drawImage(im,v.x/100*W,v.y/100*H,w,hh);
 }
 function actualizarTex(){
+  if(esFoto()){dibujarFoto();return}
   if(!canvasF)return;
   const col=hexDe($('#color').value);
   dibujarLado(canvasF,'frente',col); dibujarLado(canvasA,'atras',col);
@@ -330,12 +369,12 @@ function pintar(){
   ang=((ang%360)+360)%360;
   const c=Math.cos(ang*Math.PI/180), frente=c>=0;
   lado=frente?'frente':'atras';
-  $('#lab').textContent=frente?'FRENTE':'ESPALDA';
+  $('#lab').textContent=esFoto()?{0:'FRENTE',45:'DIAGONAL',90:'PERFIL',180:'ESPALDA',270:'PERFIL',315:'DIAGONAL'}[vistaDe(ang)[0]]:(frente?'FRENTE':'ESPALDA');
   $('#bF').className=frente?'sel':''; $('#bA').className=frente?'':'sel';
   if(lados[lado])$('#tam').value=lados[lado].w;
   ajustar();
 }
-function girar(){grupo.rotation.y=ang*Math.PI/180;pintar()}
+function girar(){if(esFoto())dibujarFoto();else grupo.rotation.y=ang*Math.PI/180;pintar()}
 function setLado(l){ang=l==='frente'?0:180;girar()}
 function applyPos(){actualizarTex()}
 function personalizar(id){
@@ -345,9 +384,12 @@ function personalizar(id){
   const cols=(actual.colores||'').split(',').map(s=>s.trim()).filter(Boolean);
   $('#color').innerHTML=cols.length?cols.map(c=>`<option>${esc(c)}</option>`).join(''):'<option>Único</option>';
   $('#file').value=''; $('#pMsg').textContent='';
-  if(!ren3)crearEscena();
+  const foto=esFoto();
+  if(!foto&&!ren3)crearEscena();
   st.innerHTML='<div class="lab" id="lab"></div>';
-  st.appendChild(ren3.domElement);
+  st.appendChild(foto?vista:ren3.domElement);
+  st.style.background=foto?'#8f8c87':'';
+  $('#lab').style.color=foto?'#1c1c1c':'';
   construir(); pintar(); abrir('mPers'); setTimeout(ajustar,60);
 }
 function mover(dx,dy){
@@ -375,6 +417,7 @@ $('#color').onchange=()=>{construir();pintar()};
 // Rayo desde el dedo o mouse hasta la prenda
 function golpe(e){
   const r=st.getBoundingClientRect();
+  if(esFoto()){const a=vistaDe(ang)[0];return (a===0||a===180)?{uv:{x:(e.clientX-r.left)/r.width,y:1-(e.clientY-r.top)/r.height}}:null}
   const v=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
   const rc=new THREE.Raycaster(); rc.setFromCamera(v,cam3);
   const hits=rc.intersectObjects([plateF,plateA],false);
@@ -391,6 +434,7 @@ st.addEventListener('pointerdown',e=>{
     }
   }
   rot={x:e.clientX,a:ang};
+  st.setPointerCapture(e.pointerId);
 });
 st.addEventListener('pointermove',e=>{
   if(drag3){
@@ -435,6 +479,14 @@ async function subirDiseno(durl){
 const cargarImg=src=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src});
 async function mockupPNG(item,l){
   const W=680, H=800, d=item.diseno[l];
+  if((item.cat||'camisas')==='camisas'){
+    await HOJA.decode();
+    const im=await cargarImg(d.img), c=document.createElement('canvas'); c.width=W; c.height=H;
+    pintarCamisa(c,FILA[modeloDe(item.nom)],l==='atras'?180:0,colorCamisa(item.color),{[l]:d},()=>im);
+    const s=document.createElement('canvas'); s.width=W; s.height=H;
+    const o=s.getContext('2d'); o.fillStyle='#8f8c87'; o.fillRect(0,0,W,H); o.drawImage(c,0,0);
+    return s.toDataURL('image/png');
+  }
   let svg=(item.cat||'camisas')==='camisas'?svgCamisa(modeloDe(item.nom),l,false):SVG[item.cat];
   svg=svg.split('#1c1c1c').join(hexDe(item.color));
   const vb=svg.match(/viewBox="0 0 (\d+) (\d+)"/), vw=+vb[1], vh=+vb[2];
