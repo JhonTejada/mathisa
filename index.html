@@ -6,6 +6,7 @@
 <title>MATHISA</title>
 <link rel="icon" type="image/png" href="logo.png?v=2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
 :root{--n:#1f1f1f;--c:#2a2a2a;--v:#bdb5a8;--t:#e8e8e8;--g:#9a9a9a}
 *{box-sizing:border-box}
@@ -59,6 +60,8 @@ h2,h3{color:var(--v);margin-top:0}
 .capa{position:absolute;inset:0;transform-origin:50% 50%}
 .capa img{position:absolute;cursor:move;touch-action:none;user-select:none;display:none}
 #sombra{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+.stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+.foto svg{width:78%;height:78%}
 </style>
 </head>
 <body>
@@ -226,15 +229,108 @@ function render(){
   $('#filtros').innerHTML=cat==='cases'?`<select style="width:auto" onchange="sub=this.value;renderGrid()"><option value="">Todas las marcas</option><option value="Xiaomi">Xiaomi</option><option value="iPhone">iPhone</option></select>`:'';
   renderGrid(); renderCart();
 }
+function flat(p){const s=p.cat==='camisas'?svgCamisa(modeloDe(p.nombre),'frente',false):SVG[p.cat];return s.split('#1c1c1c').join('#cfcfcf')}
 function renderGrid(){
   const l=prods.filter(p=>p.cat===cat&&(!sub||p.sub===sub));
-  $('#grid').innerHTML=l.map(p=>`<div class="card"><div class="foto">${p.imagen?`<img src="${esc(p.imagen)}" alt="">`:esc(p.nombre[0])}</div><div class="info"><div>${esc(p.nombre)}</div>${p.sub?`<div class="tag">Marca: ${esc(p.sub)}</div>`:''}<div class="precio">${COP(p.precio)}</div><button class="pri" onclick="personalizar(${p.id})">Personalizar y comprar</button></div></div>`).join('')||'<p class="tag">No hay productos en esta categoría.</p>';
+  $('#grid').innerHTML=l.map(p=>`<div class="card"><div class="foto">${p.imagen?`<img src="${esc(p.imagen)}" alt="">`:flat(p)}</div><div class="info"><div>${esc(p.nombre)}</div>${p.sub?`<div class="tag">Marca: ${esc(p.sub)}</div>`:''}<div class="precio">${COP(p.precio)}</div><button class="pri" onclick="personalizar(${p.id})">Personalizar y comprar</button></div></div>`).join('')||'<p class="tag">No hay productos en esta categoría.</p>';
 }
 
 // ===== Personalizar =====
-let ang=0, rot=null;
+let ang=0, rot=null, drag3=null, ren3=null, scene3=null, cam3=null, grupo=null, plateF=null, plateA=null;
+let canvasF=null, canvasA=null, texF=null, texA=null;
+const imgs={};
 const st=$('#stage');
 
+// Contorno de la prenda o del producto, en coordenadas de 300 x 360
+function formaDe(){
+  const s=new THREE.Shape(), Y=y=>360-y;
+  if(actual.cat==='camisas'){
+    if(modeloDe(actual.nombre)==='esqueleto'){
+      s.moveTo(95,Y(36)); s.lineTo(122,Y(36)); s.quadraticCurveTo(150,Y(92),178,Y(36)); s.lineTo(205,Y(36)); s.lineTo(240,Y(58)); s.lineTo(236,Y(334)); s.lineTo(64,Y(334)); s.lineTo(60,Y(58)); s.closePath();
+      return s;
+    }
+    s.moveTo(105,Y(40)); s.quadraticCurveTo(150,Y(62),195,Y(40)); s.lineTo(255,Y(62)); s.lineTo(290,Y(118)); s.lineTo(262,Y(148)); s.lineTo(240,Y(128)); s.lineTo(238,Y(332)); s.lineTo(62,Y(332)); s.lineTo(60,Y(128)); s.lineTo(38,Y(148)); s.lineTo(10,Y(118)); s.lineTo(45,Y(62)); s.closePath();
+    return s;
+  }
+  const [x0,y0,x1,y1,r]=actual.cat==='termos'?[90,30,210,330,36]:[80,20,220,340,44];
+  s.moveTo(x0+r,Y(y0)); s.lineTo(x1-r,Y(y0)); s.quadraticCurveTo(x1,Y(y0),x1,Y(y0)-r);
+  s.lineTo(x1,Y(y1)+r); s.quadraticCurveTo(x1,Y(y1),x1-r,Y(y1));
+  s.lineTo(x0+r,Y(y1)); s.quadraticCurveTo(x0,Y(y1),x0,Y(y1)+r);
+  s.lineTo(x0,Y(y0)-r); s.quadraticCurveTo(x0,Y(y0),x0+r,Y(y0)); s.closePath();
+  return s;
+}
+function crearEscena(){
+  ren3=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  ren3.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  scene3=new THREE.Scene();
+  cam3=new THREE.PerspectiveCamera(30,1,1,3000);
+  cam3.position.set(0,0,900);
+  scene3.add(new THREE.AmbientLight(0xffffff,0.75));
+  const luz=new THREE.DirectionalLight(0xffffff,0.7); luz.position.set(200,300,500); scene3.add(luz);
+  canvasF=document.createElement('canvas'); canvasF.width=600; canvasF.height=720;
+  canvasA=document.createElement('canvas'); canvasA.width=600; canvasA.height=720;
+  texF=new THREE.CanvasTexture(canvasF); texA=new THREE.CanvasTexture(canvasA);
+}
+function ajustar(){
+  const w=st.clientWidth, h=st.clientHeight;
+  if(!w||!h||!ren3)return;
+  ren3.setSize(w,h,false); cam3.aspect=w/h; cam3.updateProjectionMatrix(); ren3.render(scene3,cam3);
+}
+// Construye la prenda 3D: cuerpo de color y dos caras con el diseño
+function construir(){
+  if(!ren3)crearEscena();
+  if(grupo)scene3.remove(grupo);
+  grupo=new THREE.Group(); scene3.add(grupo);
+  const forma=formaDe(), grosor=actual.cat==='camisas'?3:(actual.cat==='termos'?10:6);
+  const col=new THREE.Color(hexDe($('#color').value));
+  const cuerpo=new THREE.ExtrudeGeometry(forma,{depth:grosor,bevelEnabled:false});
+  cuerpo.translate(-150,-180,0);
+  grupo.add(new THREE.Mesh(cuerpo,new THREE.MeshStandardMaterial({color:col,roughness:.75})));
+  const cara=()=>{
+    const g=new THREE.ShapeGeometry(forma), pos=g.attributes.position, uv=new Float32Array(pos.count*2);
+    for(let i=0;i<pos.count;i++){uv[i*2]=pos.getX(i)/300; uv[i*2+1]=pos.getY(i)/360}
+    g.setAttribute('uv',new THREE.BufferAttribute(uv,2)); g.translate(-150,-180,0); return g;
+  };
+  plateF=new THREE.Mesh(cara(),new THREE.MeshStandardMaterial({map:texF,color:0xffffff,roughness:.7}));
+  plateF.position.z=grosor+0.5;
+  plateA=new THREE.Mesh(cara(),new THREE.MeshStandardMaterial({map:texA,color:0xffffff,roughness:.7}));
+  plateA.rotation.y=Math.PI; plateA.position.z=-0.5;
+  grupo.add(plateF,plateA);
+  actualizarTex();
+  grupo.rotation.y=ang*Math.PI/180;
+}
+const imgDe=src=>{
+  if(!imgs[src]){const im=new Image(); im.onload=()=>actualizarTex(); im.src=src; imgs[src]=im}
+  return imgs[src];
+};
+function dibujarLado(cv,l,col){
+  const g=cv.getContext('2d'), W=cv.width, H=cv.height;
+  g.fillStyle=col; g.fillRect(0,0,W,H);
+  const v=lados[l]; if(!v)return;
+  const im=imgDe(v.img); if(!im.complete||!im.naturalWidth)return;
+  const w=v.w/100*W, hh=w*im.height/im.width;
+  g.drawImage(im,v.x/100*W,v.y/100*H,w,hh);
+}
+function actualizarTex(){
+  if(!canvasF)return;
+  const col=hexDe($('#color').value);
+  dibujarLado(canvasF,'frente',col); dibujarLado(canvasA,'atras',col);
+  texF.needsUpdate=true; texA.needsUpdate=true;
+  ajustar();
+}
+// Según el ángulo, muestra si se ve el frente o la espalda
+function pintar(){
+  ang=((ang%360)+360)%360;
+  const c=Math.cos(ang*Math.PI/180), frente=c>=0;
+  lado=frente?'frente':'atras';
+  $('#lab').textContent=frente?'FRENTE':'ESPALDA';
+  $('#bF').className=frente?'sel':''; $('#bA').className=frente?'':'sel';
+  if(lados[lado])$('#tam').value=lados[lado].w;
+  ajustar();
+}
+function girar(){grupo.rotation.y=ang*Math.PI/180;pintar()}
+function setLado(l){ang=l==='frente'?0:180;girar()}
+function applyPos(){actualizarTex()}
 function personalizar(id){
   actual=prods.find(p=>p.id===id); lados={frente:null,atras:null}; ang=0;
   $('#pNom').textContent=actual.nombre;
@@ -242,40 +338,10 @@ function personalizar(id){
   const cols=(actual.colores||'').split(',').map(s=>s.trim()).filter(Boolean);
   $('#color').innerHTML=cols.length?cols.map(c=>`<option>${esc(c)}</option>`).join(''):'<option>Único</option>';
   $('#file').value=''; $('#pMsg').textContent='';
-  st.innerHTML='<div id="capaF" class="capa"></div><div id="capaA" class="capa"></div><div id="sombra"></div><div class="lab" id="lab"></div>';
-  armar(); pintar(); abrir('mPers');
-}
-// Dibuja la camisa de frente y de espalda, con el color elegido
-function armar(){
-  const col=hexDe($('#color').value);
-  const mk=l=>{const s=actual.cat==='camisas'?svgCamisa(modeloDe(actual.nombre),l,true):SVG[actual.cat];return s.split('#1c1c1c').join(col)};
-  $('#capaF').innerHTML=mk('frente')+'<img id="disF" alt="">';
-  $('#capaA').innerHTML=mk('atras')+'<img id="disA" alt="">';
-  applyPos();
-}
-// Gira la camisa: el ancho se reduce con el coseno del ángulo para dar sensación 3D
-function pintar(){
-  ang=((ang%360)+360)%360;
-  const c=Math.cos(ang*Math.PI/180), frente=c>=0, k=Math.abs(c);
-  lado=frente?'frente':'atras';
-  $('#capaF').style.display=frente?'block':'none';
-  $('#capaA').style.display=frente?'none':'block';
-  $('#capaF').style.transform=`scaleX(${k})`;
-  $('#capaA').style.transform=`scaleX(${k})`;
-  $('#sombra').style.opacity=(0.35*(1-k)).toFixed(3);
-  $('#lab').textContent=frente?'FRENTE':'ESPALDA';
-  $('#bF').className=frente?'sel':''; $('#bA').className=frente?'':'sel';
-  if(lados[lado])$('#tam').value=lados[lado].w;
-  applyPos();
-}
-function setLado(l){ang=l==='frente'?0:180;pintar()}
-function applyPos(){
-  ['frente','atras'].forEach(l=>{
-    const d=$(l==='frente'?'#disF':'#disA'), v=lados[l];
-    if(!v){d.style.display='none';return}
-    d.src=v.img; d.style.display='block';
-    d.style.left=v.x+'%'; d.style.top=v.y+'%'; d.style.width=v.w+'%';
-  });
+  if(!ren3)crearEscena();
+  st.innerHTML='<div class="lab" id="lab"></div>';
+  st.appendChild(ren3.domElement);
+  construir(); pintar(); abrir('mPers'); setTimeout(ajustar,60);
 }
 function mover(dx,dy){
   if(!lados[lado])return $('#pMsg').textContent='Primero sube tu imagen.';
@@ -297,26 +363,38 @@ $('#file').onchange=async e=>{
   $('#tam').value=40; $('#pMsg').textContent=''; applyPos();
 };
 $('#tam').oninput=e=>{if(lados[lado]){lados[lado].w=+e.target.value;applyPos()}};
-$('#color').onchange=()=>{armar();pintar()};
+$('#color').onchange=()=>{construir();pintar()};
 
-// Arrastrar el diseño lo mueve; arrastrar el resto de la camisa la gira
+// Rayo desde el dedo o mouse hasta la prenda
+function golpe(e){
+  const r=st.getBoundingClientRect();
+  const v=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
+  const rc=new THREE.Raycaster(); rc.setFromCamera(v,cam3);
+  const hits=rc.intersectObjects([plateF,plateA],false);
+  return hits.length?hits[0]:null;
+}
+// Arrastrar el diseño lo mueve; arrastrar la prenda la gira
 st.addEventListener('pointerdown',e=>{
-  if((e.target.id==='disF'||e.target.id==='disA')&&lados[lado]){
-    drag={x:e.clientX,y:e.clientY,lx:lados[lado].x,ly:lados[lado].y};
-    e.target.setPointerCapture(e.pointerId);
-  } else {
-    rot={x:e.clientX,a:ang};
+  const h=golpe(e);
+  if(h&&lados[lado]){
+    const v=lados[lado], u=h.uv.x*100, vv=(1-h.uv.y)*100;
+    if(u>=v.x&&u<=v.x+v.w&&vv>=v.y&&vv<=v.y+v.w*1.2){
+      drag3={x0:e.clientX,y0:e.clientY,lx:v.x,ly:v.y};
+      st.setPointerCapture(e.pointerId); return;
+    }
   }
+  rot={x:e.clientX,a:ang};
 });
 st.addEventListener('pointermove',e=>{
-  if(drag){
-    lados[lado].x=drag.lx+(e.clientX-drag.x)/st.clientWidth*100;
-    lados[lado].y=drag.ly+(e.clientY-drag.y)/st.clientHeight*100;
+  if(drag3){
+    const v=lados[lado];
+    v.x=drag3.lx+(e.clientX-drag3.x0)/st.clientWidth*100;
+    v.y=drag3.ly+(e.clientY-drag3.y0)/st.clientHeight*100;
     applyPos(); return;
   }
-  if(rot){ang=rot.a+(e.clientX-rot.x)*0.5;pintar()}
+  if(rot){ang=rot.a+(e.clientX-rot.x)*0.5;girar()}
 });
-const soltar=()=>{drag=null;rot=null};
+const soltar=()=>{drag3=null;rot=null};
 st.addEventListener('pointerup',soltar);
 st.addEventListener('pointercancel',soltar);
 
