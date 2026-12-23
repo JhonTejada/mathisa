@@ -134,7 +134,7 @@ async function vPedidos(){
     (data.length?data.map((p,k)=>`<div class="ped"><b>${esc(p.codigo)}</b> · ${new Date(p.creado).toLocaleString('es-CO')} · <b>${COP(p.total)}</b>
     <div>${esc(p.cliente)} · ${esc(p.celular)} · ${esc(p.ciudad)}</div>
     <div class="tag">${esc(p.direccion)} · Pago: ${esc(p.pago)}${p.notas?' · Notas: '+esc(p.notas):''}</div>
-    <div class="tag">${p.items.map(i=>esc(`${i.cantidad} x ${i.nombre} (${i.talla}${i.color?', '+i.color:''})`)+(i.diseno?' · diseño: '+esc(dTxt(i.diseno)):'')).join('<br>')}</div>
+    <div class="tag">${p.items.map(i=>esc(`${i.cantidad} x ${i.nombre} (${i.talla}${i.color?', '+i.color:''})`)+(i.nota?' · nombres/números: '+esc(i.nota):'')+(i.diseno?' · diseño: '+esc(dTxt(i.diseno)):'')).join('<br>')}</div>
     <div class="fila" style="margin-top:8px;align-items:center">
       <select style="width:auto" onchange="estado(${p.id},this.value)">${['Nuevo','En producción','Enviado','Entregado'].map(s=>`<option ${s===p.estado?'selected':''}>${s}</option>`).join('')}</select>
       <button class="mini" onclick="editarPed(${k})">Editar</button>
