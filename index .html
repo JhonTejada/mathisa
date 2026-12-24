@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MATHISA</title>
+<link rel="icon" type="image/png" href="logo.png?v=2">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{--n:#f4f5f7;--c:#fff;--v:#1e2532;--t:#171a20;--g:#6b7079;--b:#e2e4e8;--f:#eef0f3}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:var(--n);color:var(--t)}
+button,.btn{background:var(--c);color:var(--t);border:1px solid var(--b);border-radius:8px;padding:9px 14px;font-size:14px;cursor:pointer;text-decoration:none;display:inline-block;font-family:inherit}
+button:hover{border-color:var(--v)}button:disabled{opacity:.5}
+.pri{background:var(--v);color:#fff;border-color:var(--v);font-weight:700;letter-spacing:.3px}
+.sel{background:var(--v);color:#fff}
+.mini{padding:5px 9px}
+select,input,textarea{background:var(--c);color:var(--t);border:1px solid var(--b);border-radius:8px;padding:9px;font-size:14px;width:100%;font-family:inherit}
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:10px 22px;background:var(--c);border-bottom:1px solid var(--b)}
+.marca{display:flex;align-items:center;gap:8px;font-weight:900;font-size:20px;letter-spacing:1px;cursor:pointer}
+.marca img{height:36px;width:36px;border-radius:50%}
+.titulo{font-weight:700;font-size:15px}
+.iconos{display:flex;justify-content:flex-end;gap:4px}
+.iconos button{border:0;background:none;font-size:18px;padding:6px 8px;color:var(--t)}
+.badge{background:var(--v);color:#fff;border-radius:50%;font-size:11px;min-width:17px;height:17px;display:inline-flex;align-items:center;justify-content:center;vertical-align:top}
+nav{display:flex;justify-content:center;gap:4px;padding:6px;background:var(--c);border-bottom:1px solid var(--b);flex-wrap:wrap}
+nav button{border:0;background:none;color:var(--g)}nav button.on{color:var(--t);font-weight:700}
+.menu{display:none}
+#busca{display:none;max-width:420px;margin:10px auto 0}
+.hero{text-align:center;padding:34px 16px 6px}
+.hero h1{font-size:34px;margin:0 0 8px;font-weight:800}
+.hero p{color:var(--g);margin:0 0 14px}
+.wrap{max-width:900px;margin:auto;padding:0 14px}
+.filtros{text-align:center;margin-bottom:10px}
+.grid{display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
+.card{width:190px;padding:10px;border-radius:12px;background:var(--c);display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:700}
+.card.on{border:2px solid var(--v)}
+.foto{height:196px;display:flex;align-items:center;justify-content:center}
+.foto svg{width:120px;height:180px}.foto img{max-width:100%;max-height:100%}
+.precio{font-weight:800}
+.centrado{text-align:center;margin:18px 0}
+.pie{border-top:1px solid var(--b);text-align:center;color:var(--g);font-size:13px;padding:14px;margin-top:10px}
+.tag{font-size:12px;color:var(--g)}
+.modal{position:fixed;inset:0;background:rgba(10,12,16,.6);z-index:50;display:none;overflow:auto;padding:20px;color:var(--t)}
+.modal.on{display:block}
+.modal.full{padding:0;background:var(--n)}
+.caja{background:var(--c);border-radius:14px;max-width:720px;margin:auto;padding:20px;position:relative}
+.x{position:absolute;top:8px;right:10px}
+.fila{display:flex;gap:8px;flex-wrap:wrap}.fila>*{flex:1;min-width:120px}
+/* Editor */
+#mPers.paso2{--n:#15161a;--c:#1f2127;--v:#6d5ce7;--t:#eef0f3;--g:#9aa0aa;--b:#30333b}
+.pasos{display:flex;justify-content:center;gap:12px;align-items:center;padding:9px;background:var(--c);border-bottom:1px solid var(--b);font-size:12px;color:var(--g);flex-wrap:wrap}
+.pasos b{color:var(--t)}
+.ed{display:grid;grid-template-columns:210px minmax(0,1fr) 210px;gap:16px;max-width:1120px;margin:auto;padding:14px 18px 4px}
+.ed aside{display:flex;flex-direction:column;gap:10px}
+.panel{background:var(--c);border:1px solid var(--b);border-radius:10px;padding:10px}
+.tit{font-size:12px;font-weight:700;margin-bottom:8px}
+.modelo{display:flex;gap:8px;align-items:center;text-align:left;width:100%;padding:6px;margin-bottom:6px;font-size:12px}
+.modelo.on{border:2px solid var(--v)}
+.muestra{width:28px;height:28px;border-radius:6px;padding:0;border:1px solid var(--g);margin:0 5px 5px 0}
+.muestra.on{outline:2px solid var(--v);outline-offset:2px}
+.centro{text-align:center;min-width:0}
+.escena{position:relative}
+.stage{position:relative;width:min(440px,100%);aspect-ratio:17/20;margin:auto;touch-action:none;cursor:grab;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+.lab{display:none}
+.flot{position:absolute;top:6px;right:6px;display:flex;flex-direction:column;gap:6px}
+.giro{width:240px;max-width:80%;margin:-22px auto 6px;display:block;color:var(--g)}
+.herr{text-align:left;font-weight:600;padding:11px 14px}
+.solo2{display:none}
+.paso2 .solo2{display:block}
+.paso2 .caras{display:inline-flex;background:var(--c);border:1px solid var(--b);border-radius:8px;padding:3px}
+.caras button{border:0;background:none;color:var(--g)}.caras button.sel{background:var(--b);color:var(--t)}
+.tres{display:flex;gap:8px;margin-bottom:8px}.tres button{width:48px;height:48px;padding:0;font-size:20px}
+.pop>*{margin-bottom:8px}.pop input[type=range]{padding:0;accent-color:var(--v)}
+.flechas{display:flex;gap:4px;justify-content:center}.flechas button{padding:5px 10px}
+#plantillas{display:none;gap:6px;flex-direction:column}#plantillas.ver{display:flex}
+#zona{position:absolute;border:1.5px dashed #8a8fa3;display:none;cursor:move;color:#555;font-size:12px;font-weight:700}
+#zona span{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center}
+#zona.vacia span{display:flex}
+#zona i{position:absolute;width:11px;height:11px;background:#fff;border:1.5px solid #555}
+#zona i:nth-of-type(1){left:-6px;top:-6px}#zona i:nth-of-type(2){right:-6px;top:-6px}#zona i:nth-of-type(3){left:-6px;bottom:-6px}
+#zona i.asa{right:-8px;bottom:-8px;width:16px;height:16px;cursor:nwse-resize;background:#6d5ce7;border-color:#fff}
+.abajo{max-width:1120px;margin:auto;padding:0 18px 20px;text-align:right}
+.abajo .pri{padding:12px 20px}
+.movil-subir{display:none}
+.msg{color:#d64545;font-size:13px;min-height:16px}
+/* Tallas */
+.check{display:grid;grid-template-columns:1fr 1.2fr;gap:18px;max-width:900px;margin:auto;padding:22px 16px}
+.prev{background:var(--f);border-radius:10px;text-align:center;margin-bottom:12px}.prev img{max-width:100%;height:300px;object-fit:contain}
+.lin{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:13px}.lin span:last-child{text-align:right}
+.lin.grande{font-size:17px}.lin.total{font-size:19px;font-weight:800;border-top:1px solid var(--b);padding-top:8px}
+table{width:100%;border-collapse:collapse;margin-bottom:12px;font-size:13px}th,td{border:1px solid var(--b);padding:5px;text-align:center}
+td input{text-align:center;padding:6px 1px}
+.item{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--b);padding:8px 0;flex-wrap:wrap}
+.item img{width:50px;height:50px;object-fit:contain;background:var(--f);border-radius:6px}
+h2,h3{margin-top:0}
+.fl{position:fixed;right:16px;bottom:16px;z-index:30;width:54px;height:54px;border-radius:50%;background:#25d366;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.fl svg{width:32px;height:32px}
+@media(max-width:820px){
+.top{grid-template-columns:40px 1fr auto;padding:8px 10px}.titulo{display:none}.marca{justify-content:center}
+.menu{display:block;border:0;background:none;font-size:22px;padding:4px;color:var(--t)}
+nav{display:none}nav.ver{display:flex;flex-direction:column}
+.hero h1{font-size:24px}.card{width:calc(50% - 10px)}
+.ed{grid-template-columns:1fr;padding:8px}.centro{order:-1}
+.movil-subir{display:block;position:sticky;bottom:0;width:100%;padding:14px;z-index:5;font-weight:700}
+.abajo{padding:8px 8px 14px}.abajo .pri{width:100%}
+.check{grid-template-columns:1fr;padding:10px}
+}
+[hidden]{display:none!important}
+.editor-s,.stage{width:min(400px,100%)}
+.lin.col{flex-direction:column}.lin.col span:last-child{text-align:left}
+.foto{width:100%;background:#b9bec7;border-radius:8px}
+.foto>div,.foto svg,.foto img{filter:drop-shadow(0 6px 7px rgba(0,0,0,.4))}
+.modelo>span:first-child{background-color:#b9bec7!important;border-radius:5px}
+.ed .stage{background:radial-gradient(circle at 50% 40%,#c4c8d0,#a5aab4);border-radius:14px}
+#mPers.paso2 .stage{background:radial-gradient(circle at 50% 40%,#3d404a,#1c1d22)}
+.prev{background:#b9bec7}
+.cats{display:flex;justify-content:center;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+textarea#txt{resize:vertical;min-height:58px;font-size:16px}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="menu" onclick="document.querySelector('nav').classList.toggle('ver')">☰</button>
+  <div class="marca" onclick="ir('camisas')"><img src="logo.png" alt=""> MATHISA</div>
+  <div class="titulo">CAMISAS PERSONALIZADAS</div>
+  <div class="iconos"><button title="Buscar" onclick="buscarVer()">🔍</button><button title="Carrito" onclick="abrir('mCart')">🛒<span class="badge">0</span></button></div>
+</header>
+<nav>
+  <button data-c="camisas">Camisas</button>
+  <button data-c="termos">Termos</button>
+  <button data-c="cases">Cases para celular</button>
+  <button onclick="irSeguir()">Sigue tu pedido</button>
+</nav>
+<input id="busca" placeholder="Buscar producto..." oninput="renderGrid()">
+<section class="hero">
+  <h1>Tu diseño, tu prenda. Sin límites.</h1>
+  <p>Estampa camisetas, polos y esqueletos con nuestro editor en tiempo real.</p>
+</section>
+<main class="wrap">
+  <div class="filtros" id="filtros"></div>
+  <div class="grid" id="grid"><p class="tag">Cargando productos...</p></div>
+  <div class="centrado"><button class="pri" onclick="empezar()">EMPEZAR A DISEÑAR</button></div>
+  <div class="pie">Envíos a todo Colombia</div>
+</main>
+<a class="fl" id="wa" target="_blank" rel="noopener" title="Escríbenos por WhatsApp">
+  <svg viewBox="0 0 24 24" fill="#fff"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+</a>
+
+<!-- Sigue tu pedido -->
+<div class="modal" id="mSeguir"><div class="caja" style="max-width:520px">
+  <button class="x" onclick="cerrar('mSeguir')">✕</button>
+  <h2>Sigue tu pedido</h2>
+  <p class="tag">Escribe el código que recibiste al confirmar tu compra. Ejemplo: MX-ABC123</p>
+  <div class="fila"><input id="codP" placeholder="Código de pedido"><button class="pri" onclick="seguir()">Ver estado</button></div>
+  <div id="resP" class="tag" style="margin-top:12px"></div>
+</div></div>
+
+<!-- Editor -->
+<div class="modal full" id="mPers">
+<header class="top">
+  <button class="menu" onclick="document.querySelector('nav').classList.toggle('ver');cerrar('mPers')">☰</button>
+  <div class="marca" onclick="cerrar('mPers')"><img src="logo.png" alt=""> MATHISA</div>
+  <div class="titulo">CAMISAS PERSONALIZADAS</div>
+  <div class="iconos"><button title="Buscar" onclick="cerrar('mPers');buscarVer()">🔍</button><button title="Carrito" onclick="abrir('mCart')">🛒<span class="badge">0</span></button></div>
+</header>
+  <div class="pasos"><span id="s1">Paso 1: Modelo Base</span> → <span id="s2">Paso 2: Diseño</span> → <span>Paso 3: Tallas</span></div>
+  <div class="ed">
+    <aside>
+      <div class="panel"><div class="tit">Selec. 1: Modelo Base</div><div id="modelos"></div></div>
+      <div class="panel"><div class="tit">Colores: <span id="nomColor"></span></div><div id="muestras"></div><select id="color" hidden></select></div>
+    </aside>
+    <section class="centro">
+      <div class="cats" id="cats"></div>
+      <b id="pNom"></b>
+      <div class="escena"><div class="stage" id="stage"></div>
+        <div class="flot"><button title="Voltear" onclick="setLado(lado==='atras'?'frente':'atras')">⟲</button><button title="Ayuda" onclick="alert('Arrastra la prenda para girarla. Arrastra el recuadro para mover tu diseño y su esquina morada para cambiar el tamaño.')">ⓘ</button></div>
+      </div>
+      <svg class="giro" viewBox="0 0 240 54" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M95 40C45 37 10 28 10 18c0-6 9-11 23-14M145 40c50-3 85-12 85-22 0-6-9-11-23-14"/><path d="M88 34l8 6-9 5M152 34l-8 6 9 5"/><text x="120" y="36" text-anchor="middle" fill="currentColor" stroke="none" font-size="11" font-weight="700">GIRAR</text><text x="120" y="49" text-anchor="middle" fill="currentColor" stroke="none" font-size="11" font-weight="700">360°</text></svg>
+      <div class="caras solo2"><button id="bF" onclick="setLado('frente')">Frente</button><button id="bA" onclick="setLado('atras')">Espalda</button><button id="bM" onclick="setLado('manga')">Mangas</button></div>
+    </section>
+    <aside>
+      <button class="herr" onclick="$('#file').click()">⬆&nbsp; Subir Logo</button>
+      <div class="panel">
+        <div class="tit">T&nbsp; Añadir Texto o frase</div>
+        <textarea id="txt" maxlength="90" rows="2" placeholder="Escribe aquí tu frase" oninput="escribir()"></textarea>
+        <div class="tag" style="margin-top:6px">Tipo de fuente y color</div>
+        <div style="display:flex;gap:6px">
+          <select id="fuente" onchange="escribir()"><option value="Arial">Arial</option><option value="Impact">Impact</option><option value="Georgia">Georgia</option><option value="Courier New">Courier</option><option value="Comic Sans MS">Comic</option><option value="Brush Script MT">Manuscrita</option></select>
+          <input type="color" id="txtColor" value="#111111" style="width:48px;height:38px;padding:2px;flex:none" oninput="this.dataset.manual=1;escribir()">
+        </div>
+      </div>
+      <button class="herr" onclick="verPlantillas()">▣&nbsp; Ver Plantillas</button>
+      <div id="plantillas"></div>
+      <div class="panel pop solo2">
+        <div class="tit">Guía / Imagen</div>
+        <div class="tres"><button title="Imagen" onclick="$('#file').click()">🖼</button><button title="Texto" onclick="$('#txt').focus()"><b>Aa</b></button><button title="Plantillas" onclick="verPlantillas()">+</button></div>
+        <div class="tag">Tamaño y Posición</div>
+        <input type="range" min="5" max="100" value="40" id="tam">
+        <div class="flechas"><button onclick="mover(-2,0)">◀</button><button onclick="mover(0,-2)">▲</button><button onclick="mover(0,2)">▼</button><button onclick="mover(2,0)">▶</button></div>
+        <button onclick="quitarDiseno()" style="width:100%">Quitar diseño</button>
+      </div>
+      <input type="file" accept="image/*" id="file" hidden>
+      <div class="msg" id="pMsg"></div>
+    </aside>
+  </div>
+  <div class="abajo"><button class="pri" id="btnSig" onclick="avanzar()"></button></div>
+  <button class="pri movil-subir" onclick="$('#file').click()">⬆ Subir Diseño</button>
+</div>
+
+<!-- Tallas, cantidad y precio -->
+<div class="modal full" id="mTallas">
+<header class="top">
+  <button class="menu" onclick="document.querySelector('nav').classList.toggle('ver');cerrar('mTallas')">☰</button>
+  <div class="marca" onclick="cerrar('mTallas')"><img src="logo.png" alt=""> MATHISA</div>
+  <div class="titulo">CAMISAS PERSONALIZADAS</div>
+  <div class="iconos"><button title="Buscar" onclick="cerrar('mTallas');buscarVer()">🔍</button><button title="Carrito" onclick="abrir('mCart')">🛒<span class="badge">0</span></button></div>
+</header>
+  <div class="pasos"><span>Paso 1: Modelo Base</span> → <span>Paso 2: Diseño</span> → <b>Paso 3: Tallas</b><button class="mini" onclick="cerrar('mTallas')">← Volver al diseño</button></div>
+  <div class="check">
+    <div class="panel">
+      <div class="prev"><img id="vistaPrev" alt="Vista de tu diseño"></div>
+      <div class="lin grande"><b id="tNom"></b><b id="tPrecio"></b></div>
+      <div class="lin"><span>Color</span><span id="tColor"></span></div>
+      <div class="lin col"><span><b>Tamaño y posición</b></span><span id="tPos"></span></div>
+    </div>
+    <div class="panel">
+      <div class="tit">Tallas</div>
+      <div id="tallas"></div>
+      <div class="lin"><span>Cantidad</span><span id="tCant"></span></div>
+      <div class="lin"><span>Envío</span><span id="tEnvio"></span></div>
+      <div class="lin total"><span>Total</span><span id="tTot"></span></div>
+      <p class="tag" style="margin-bottom:4px">Añadir nombres/números opcional</p>
+      <input id="tNota">
+      <button class="pri" style="width:100%;margin-top:12px;padding:13px" onclick="finalizar()">PROCEDER AL PAGO / FINALIZAR PEDIDO</button>
+      <div class="msg" id="tMsg"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Carrito y pedido -->
+<div class="modal" id="mCart"><div class="caja">
+  <button class="x" onclick="cerrar('mCart')">✕</button>
+  <h2>Tu carrito</h2>
+  <div id="lista"></div>
+  <p>Subtotal: <b id="sub"></b> · Envío a todo Colombia: <b id="envT"></b></p>
+  <p style="font-size:20px">Total: <b class="precio" id="tot"></b></p>
+  <div class="fila"><input id="cN" placeholder="Nombre completo"><input id="cT" placeholder="Celular (WhatsApp)"></div>
+  <br>
+  <div class="fila"><input id="cC" placeholder="Ciudad y departamento"><input id="cD" placeholder="Dirección completa"></div>
+  <br>
+  <select id="cP"><option>Transferencia (Nequi / Bancolombia)</option><option>Pago contra entrega</option></select>
+  <br><br>
+  <textarea id="cO" rows="2" placeholder="Notas (opcional)"></textarea>
+  <button class="pri" id="btnPedir" style="margin-top:12px;width:100%">Confirmar compra</button>
+  <div class="msg" id="cMsg"></div>
+</div></div>
+
+<!-- Venta realizada -->
+<div class="modal" id="mOk"><div class="caja" style="text-align:center">
+  <h2>¡Venta realizada!</h2>
+  <p>Tu número de pedido es <b id="okCod"></b>.</p>
+  <p class="tag">Guardamos tu pedido y te contactaremos para confirmar el envío.</p>
+  <a class="btn pri" id="okWa" target="_blank" rel="noopener">Enviar resumen por WhatsApp</a>
+  <br><br>
+  <button onclick="cerrar('mOk')">Volver a la tienda</button>
+</div></div>
+
+<script>
+// ===== CONEXIÓN CON SUPABASE: reemplaza estos dos datos =====
+const SB_URL='https://mokrehkvurdtbmuyifaw.supabase.co';
+const SB_KEY='sb_publishable_GBsTtSu9cmw_Kj1J1N-qfA_qnuxR8Zj';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COP=n=>'$'+Number(n).toLocaleString('es-CO');
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){alert('No se pudo guardar en este navegador.');return false}};
+const waLink=t=>`https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(t)}`;
+const dTxt=d=>Object.entries(d).map(([k,v])=>`${k}: izquierda ${Math.round(v.x)}%, arriba ${Math.round(v.y)}%, tamaño ${Math.round(v.w)}%`).join('; ');
+
+const SVG={
+ camisas:'<svg viewBox="0 0 300 360"><path d="M110 40 Q150 22 190 40 L260 70 L290 140 L250 165 L235 135 L235 330 L65 330 L65 135 L50 165 L10 140 L40 70 Z" fill="#1c1c1c" stroke="#8a8f99" stroke-width="2"/><path d="M110 40 Q150 75 190 40" fill="none" stroke="#8a8f99" stroke-width="2"/></svg>',
+ termos:'<svg viewBox="0 0 200 280"><rect x="55" y="20" width="90" height="250" rx="22" fill="#1c1c1c" stroke="#8a8f99" stroke-width="2"/><rect x="60" y="20" width="80" height="30" rx="10" fill="#111" stroke="#8a8f99"/></svg>',
+ cases:'<svg viewBox="0 0 200 280"><rect x="50" y="10" width="100" height="260" rx="24" fill="#1c1c1c" stroke="#8a8f99" stroke-width="2"/><circle cx="72" cy="36" r="10" fill="#111" stroke="#8a8f99"/></svg>'
+};
+const COLLAR='<path d="M110 40 Q150 75 190 40" fill="none" stroke="#8a8f99" stroke-width="2"/>';
+const GUIA='<rect x="100" y="118" width="100" height="112" fill="none" stroke="#8a8f99" stroke-width="1.5" stroke-dasharray="5 4"/>';
+function modeloDe(n){const s=sinAcentos(n);if(s.includes('polo'))return 'polo';if(s.includes('esqueleto')||s.includes('sisa')||s.includes('sin mangas')||s.includes('tank'))return 'esqueleto';return 'camiseta'}
+function svgCamisa(m,l,guia){
+  const atras=l==='atras';
+  let piezas;
+  if(m==='esqueleto'){
+    piezas=`<path d="M95 36 L122 36 Q150 ${atras?84:92} 178 36 L205 36 L240 58 L236 334 L64 334 L60 58 Z" fill="#1c1c1c" stroke="#8a8a8a" stroke-width="2"/>`;
+  } else {
+    piezas=`<path d="M105 40 Q150 62 195 40 L255 62 L290 118 L262 148 L240 128 L238 332 L62 332 L60 128 L38 148 L10 118 L45 62 Z" fill="#1c1c1c" stroke="#8a8a8a" stroke-width="2"/>`;
+    piezas+=`<path d="${atras?'M103 38 Q150 52 197 38':'M103 38 Q150 64 197 38'}" fill="none" stroke="#8a8a8a" stroke-width="4"/>`;
+    if(m==='polo'){
+      if(!atras){
+        piezas+=`<path d="M108 40 L140 70 L128 96 L100 64 Z M192 40 L160 70 L172 96 L200 64 Z" fill="#1c1c1c" stroke="#8a8a8a" stroke-width="2"/>`;
+        piezas+=`<path d="M143 70 L157 70 L157 124 L143 124 Z" fill="none" stroke="#8a8a8a" stroke-width="2"/>`;
+        piezas+=`<circle cx="150" cy="86" r="2.5" fill="#8a8a8a"/><circle cx="150" cy="104" r="2.5" fill="#8a8a8a"/>`;
+      }
+    }
+  }
+  return `<svg viewBox="0 0 300 360" xmlns="http://www.w3.org/2000/svg">${piezas}${guia?GUIA:''}</svg>`;
+}
+
+const HEX={'Azul alicia':'#f0f8ff','Blanco antiguo':'#faebd7',Aqua:'#00ffff',Aguamarina:'#7fffd4',Azur:'#f0ffff',Beige:'#f5f5dc',Bizcocho:'#ffe4c4',Negro:'#000000','Almendra claro':'#ffebcd',Azul:'#0000ff','Violeta azulado':'#8a2be2',Marrón:'#a52a2a',Madera:'#deb887','Azul cadete':'#5f9ea0','Verde chartreuse':'#7fff00',Chocolate:'#d2691e',Coral:'#ff7f50','Azul aciano':'#6495ed',Seda:'#fff8dc',Carmesí:'#dc143c',Cian:'#00ffff','Azul oscuro':'#00008b','Cian oscuro':'#008b8b','Dorado oscuro':'#b8860b','Gris oscuro':'#a9a9a9','Verde oscuro':'#006400','Caqui oscuro':'#bdb76b','Magenta oscuro':'#8b008b','Verde oliva oscuro':'#556b2f','Naranja oscuro':'#ff8c00','Orquídea oscura':'#9932cc','Rojo oscuro':'#8b0000','Salmón oscuro':'#e9967a','Verde mar oscuro':'#8fbc8f','Azul pizarra oscuro':'#483d8b','Gris pizarra oscuro':'#2f4f4f','Turquesa oscuro':'#00ced1','Violeta oscuro':'#9400d3','Rosa intenso':'#ff1493','Azul cielo intenso':'#00bfff','Gris tenue':'#696969','Azul brillante':'#1e90ff',Ladrillo:'#b22222','Blanco floral':'#fffaf0','Verde bosque':'#228b22',Fucsia:'#ff00ff','Gris humo':'#dcdcdc','Blanco fantasma':'#f8f8ff',Oro:'#ffd700','Vara de oro':'#daa520',Gris:'#808080',Verde:'#008000','Verde amarillento':'#adff2f',Rocío:'#f0fff0','Rosa fuerte':'#ff69b4','Rojo indio':'#cd5c5c',Índigo:'#4b0082',Marfil:'#fffff0',Caqui:'#f0e68c',Lavanda:'#e6e6fa','Lavanda rosada':'#fff0f5','Verde césped':'#7cfc00','Limón claro':'#fffacd','Azul claro':'#add8e6','Coral claro':'#f08080','Cian claro':'#e0ffff','Amarillo dorado claro':'#fafad2','Gris claro':'#d3d3d3','Verde claro':'#90ee90','Rosa claro':'#ffb6c1','Salmón claro':'#ffa07a','Verde mar claro':'#20b2aa','Azul cielo claro':'#87cefa','Gris pizarra claro':'#778899','Azul acero claro':'#b0c4de','Amarillo claro':'#ffffe0',Lima:'#00ff00','Verde lima':'#32cd32',Lino:'#faf0e6',Magenta:'#ff00ff',Granate:'#800000','Aguamarina medio':'#66cdaa','Azul medio':'#0000cd','Orquídea media':'#ba55d3','Morado medio':'#9370db','Verde mar medio':'#3cb371','Azul pizarra medio':'#7b68ee','Verde primavera medio':'#00fa9a','Turquesa medio':'#48d1cc','Rojo violeta medio':'#c71585','Azul medianoche':'#191970','Menta crema':'#f5fffa','Rosa neblina':'#ffe4e1',Mocasín:'#ffe4b5','Blanco navajo':'#ffdead','Azul marino':'#000080',Encaje:'#fdf5e6',Oliva:'#808000','Verde oliva':'#6b8e23',Naranja:'#ffa500','Rojo naranja':'#ff4500',Orquídea:'#da70d6','Dorado pálido':'#eee8aa','Verde pálido':'#98fb98','Turquesa pálido':'#afeeee','Rojo violeta pálido':'#db7093',Papaya:'#ffefd5',Durazno:'#ffdab9',Perú:'#cd853f',Rosa:'#ffc0cb',Ciruela:'#dda0dd',Púrpura:'#800080',Morado:'#663399',Rojo:'#ff0000','Marrón rosado':'#bc8f8f','Azul real':'#4169e1',Café:'#6f4e37','Marrón silla':'#8b4513',Salmón:'#fa8072','Marrón arena':'#f4a460','Verde mar':'#2e8b57',Concha:'#fff5ee',Siena:'#a0522d',Plata:'#c0c0c0','Azul cielo':'#87ceeb','Azul pizarra':'#6a5acd','Gris pizarra':'#708090',Nieve:'#fffafa','Verde primavera':'#00ff7f','Azul acero':'#4682b4',Bronceado:'#d2b48c','Verde azulado':'#008080',Cardo:'#d8bfd8',Tomate:'#ff6347',Turquesa:'#40e0d0',Violeta:'#ee82ee',Trigo:'#f5deb3',Blanco:'#ffffff','Blanco humo':'#f5f5f5',Amarillo:'#ffff00','Verde amarillo':'#9acd32',Mostaza:'#ca8a04',Dorado:'#d4a017',Plateado:'#c0c0c0',Vino:'#6b1d2a'};
+const sinAcentos=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+const hexDe=n=>{const m=String(n||'').match(/#[0-9a-fA-F]{6}/);if(m)return m[0];const k=Object.keys(HEX).find(c=>sinAcentos(c)===sinAcentos(n));return k?HEX[k]:'#1c1c1c'};
+let prods=[], cfg={whatsapp:'573000000000',envio:15000}, carrito=load('mx_carrito',[]);
+let cat='camisas', sub='', actual=null, lados={frente:null,atras:null}, lado='frente', drag=null;
+let sesion=null, tabA='pedidos', editId=null, adm=[];
+const msg=t=>$('#cMsg').textContent=t;
+
+// ===== Cargar datos desde Supabase =====
+async function cargar(){
+  const [p,c]=await Promise.all([sb.from('productos').select('*').order('id'), sb.from('config').select('*')]);
+  if(p.error||c.error){$('#grid').innerHTML='<p class="tag">No se pudieron cargar los productos. Revisa la conexión con Supabase.</p>';return}
+  prods=p.data.filter(x=>x.activo!==false);
+  c.data.forEach(r=>cfg[r.clave]=r.valor);
+  cfg.envio=+cfg.envio||0;
+  $('#wa').href=waLink('Hola MATHISA, quiero información');
+  render();
+}
+
+// ===== Catálogo =====
+function ir(c){cat=c;sub='';render()}
+function render(){
+  document.querySelectorAll('nav button[data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===cat));
+  $('#filtros').innerHTML=cat==='cases'?`<select style="width:auto" onchange="sub=this.value;renderGrid()"><option value="">Todas las marcas</option><option value="Xiaomi">Xiaomi</option><option value="iPhone">iPhone</option></select>`:'';
+  renderGrid(); renderCart();
+}
+function flat(p){if(p.cat==='camisas')return `<div style="height:194px;width:172px;background:url(camisas360.webp?v=4) 0% ${FILA[modeloDe(p.nombre)]*50}% / 400% 300%"></div>`;return SVG[p.cat].split('#1c1c1c').join('#c9ccd3')}
+let elegido=null;
+function renderGrid(){
+  const q=sinAcentos($('#busca').value);
+  const l=prods.filter(p=>p.cat===cat&&(!sub||p.sub===sub)&&sinAcentos(p.nombre).includes(q));
+  if(!l.some(p=>p.id===elegido))elegido=l.length?l[0].id:null;
+  $('#grid').innerHTML=l.map(p=>`<button class="card${p.id===elegido?' on':''}" onclick="elegir(${p.id})" ondblclick="personalizar(${p.id})"><div class="foto">${p.imagen?`<img src="${esc(p.imagen)}" alt="">`:flat(p)}</div><span>${esc(p.nombre)}</span>${p.cat!=='camisas'?`<span class="tag">${COP(p.precio)}</span>`:''}</button>`).join('')||'<p class="tag">No hay productos.</p>';
+}
+function elegir(id){elegido=id;renderGrid()}
+function buscarVer(){const b=$('#busca'); b.style.display=b.style.display==='block'?'none':'block'; if(b.style.display==='block')b.focus()}
+
+// ===== Personalizar =====
+let ang=0, rot=null, drag3=null, ren3=null, scene3=null, cam3=null, grupo=null, plateF=null, plateA=null;
+let canvasF=null, canvasA=null, texF=null, texA=null, luzA=null, luzD=null, vel=0, ultX=0;
+const imgs={};
+const st=$('#stage');
+
+// ===== Fotos 360 de las camisetas (archivo camisas360.webp?v=4) =====
+// Filas: camiseta, polo, esqueleto. Columnas: 0°, 45°, 90° y 180°
+const HOJA=new Image(); HOJA.onload=()=>{if(actual&&$('#mPers').classList.contains('on'))construir()}; HOJA.src='camisas360.webp?v=4';
+const FILA={camiseta:0,polo:1,esqueleto:2};
+// [ángulo, columna, en espejo]. 270° y 315° son el reflejo de 90° y 45°
+const VISTAS=[[0,0,false],[45,1,false],[90,2,false],[180,3,false],[270,2,true],[315,1,true]];
+const vistaDe=a=>VISTAS.reduce((m,v)=>{const d=Math.abs(((a-v[0]+540)%360)-180);return d<m[1]?[v,d]:m},[VISTAS[0],999])[0];
+const capa=document.createElement('canvas');
+const vista=document.createElement('canvas'); vista.width=680; vista.height=800;
+const esFoto=()=>!!actual&&actual.cat==='camisas';
+// Los colores muy oscuros se aclaran un poco para que no se pierdan los pliegues
+const colorCamisa=n=>{if(!n||n==='Único')return '#ffffff';const x=hexDe(n);return 'rgb('+[1,3,5].map(i=>Math.max(parseInt(x.substr(i,2),16),42)).join(',')+')'};
+function pintarCamisa(cv,fila,angulo,color,disenos,imagen){
+  const W=cv.width, H=cv.height, [a,c,espejo]=vistaDe(angulo), alto=W*360/320, y=(H-alto)/2;
+  capa.width=W; capa.height=H;
+  const g=capa.getContext('2d');
+  const foto=()=>{g.save(); if(espejo){g.translate(W,0);g.scale(-1,1)} g.drawImage(HOJA,c*320,fila*360,320,360,0,y,W,alto); g.restore()};
+  for(let i=0;i<5;i++)foto(); // borde opaco antes de teñir, para que no quede un hilo blanco
+  g.globalCompositeOperation='multiply'; g.fillStyle=color; g.fillRect(0,0,W,H);
+  g.globalCompositeOperation='destination-in'; foto();
+  let hay=false;
+  (a===180?['atras','textoAtras']:(a===90||a===270)?[]:['frente','manga','texto']).forEach(k=>{
+    const v=disenos[k], im=v&&imagen(v.img); if(!im)return; hay=true;
+    const w=v.w/100*W; g.globalCompositeOperation='source-atop'; g.drawImage(im,v.x/100*W,v.y/100*H,w,w*im.height/im.width);
+  });
+  if(hay){g.globalCompositeOperation='multiply'; g.globalAlpha=0.45; foto(); g.globalAlpha=1; g.globalCompositeOperation='destination-in'; foto()}
+  g.globalCompositeOperation='source-over';
+  const o=cv.getContext('2d'); o.clearRect(0,0,W,H); o.drawImage(capa,0,0);
+}
+function dibujarFoto(){
+  pintarCamisa(vista,FILA[modeloDe(actual.nombre)],ang,colorCamisa($('#color').value),lados,src=>{const i=imgDe(src);return i.complete&&i.naturalWidth?i:null});
+}
+
+// Contorno de la prenda o del producto, en coordenadas de 300 x 360
+function formaDe(){
+  const s=new THREE.Shape(), Y=y=>360-y;
+  if(actual.cat==='camisas'){
+    if(modeloDe(actual.nombre)==='esqueleto'){
+      s.moveTo(95,Y(36)); s.lineTo(122,Y(36)); s.quadraticCurveTo(150,Y(92),178,Y(36)); s.lineTo(205,Y(36)); s.lineTo(240,Y(58)); s.lineTo(236,Y(334)); s.lineTo(64,Y(334)); s.lineTo(60,Y(58)); s.closePath();
+      return s;
+    }
+    s.moveTo(105,Y(40)); s.quadraticCurveTo(150,Y(62),195,Y(40)); s.lineTo(255,Y(62)); s.lineTo(290,Y(118)); s.lineTo(262,Y(148)); s.lineTo(240,Y(128)); s.lineTo(238,Y(332)); s.lineTo(62,Y(332)); s.lineTo(60,Y(128)); s.lineTo(38,Y(148)); s.lineTo(10,Y(118)); s.lineTo(45,Y(62)); s.closePath();
+    return s;
+  }
+  const [x0,y0,x1,y1,r]=actual.cat==='termos'?[90,30,210,330,36]:[80,20,220,340,44];
+  s.moveTo(x0+r,Y(y0)); s.lineTo(x1-r,Y(y0)); s.quadraticCurveTo(x1,Y(y0),x1,Y(y0)-r);
+  s.lineTo(x1,Y(y1)+r); s.quadraticCurveTo(x1,Y(y1),x1-r,Y(y1));
+  s.lineTo(x0+r,Y(y1)); s.quadraticCurveTo(x0,Y(y1),x0,Y(y1)+r);
+  s.lineTo(x0,Y(y0)-r); s.quadraticCurveTo(x0,Y(y0),x0+r,Y(y0)); s.closePath();
+  return s;
+}
+function crearEscena(){
+  ren3=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+  ren3.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  scene3=new THREE.Scene();
+  cam3=new THREE.PerspectiveCamera(30,1,1,3000);
+  cam3.position.set(0,0,900);
+  luzA=new THREE.AmbientLight(0xffffff,0.75); scene3.add(luzA);
+  luzD=new THREE.DirectionalLight(0xffffff,0.7); luzD.position.set(200,300,500); scene3.add(luzD);
+  canvasF=document.createElement('canvas'); canvasF.width=680; canvasF.height=800;
+  canvasA=document.createElement('canvas'); canvasA.width=680; canvasA.height=800;
+  texF=new THREE.CanvasTexture(canvasF); texA=new THREE.CanvasTexture(canvasA);
+}
+function ajustar(){
+  const w=st.clientWidth, h=st.clientHeight;
+  if(!w||!h||!ren3)return;
+  ren3.setSize(w,h,false); cam3.aspect=w/h; cam3.updateProjectionMatrix(); ren3.render(scene3,cam3); verZona();
+}
+// Construye la prenda 3D: cuerpo de color y dos caras con el diseño
+function construir(){
+  if(esFoto()){construirCamisa();return}
+  luzA.intensity=0.75; luzD.intensity=0.7;
+  if(!ren3)crearEscena();
+  if(grupo)scene3.remove(grupo);
+  grupo=new THREE.Group(); scene3.add(grupo);
+  const forma=formaDe(), grosor=actual.cat==='camisas'?3:(actual.cat==='termos'?10:6);
+  const col=new THREE.Color(hexDe($('#color').value));
+  if(actual.cat==='termos'){construirTermo(col);return}
+  const cuerpo=new THREE.ExtrudeGeometry(forma,{depth:grosor,bevelEnabled:false});
+  cuerpo.translate(-150,-180,0);
+  grupo.add(new THREE.Mesh(cuerpo,new THREE.MeshStandardMaterial({color:col,roughness:.75})));
+  const cara=()=>{
+    const g=new THREE.ShapeGeometry(forma), pos=g.attributes.position, uv=new Float32Array(pos.count*2);
+    for(let i=0;i<pos.count;i++){uv[i*2]=pos.getX(i)/300; uv[i*2+1]=pos.getY(i)/360}
+    g.setAttribute('uv',new THREE.BufferAttribute(uv,2)); g.translate(-150,-180,0); return g;
+  };
+  plateF=new THREE.Mesh(cara(),new THREE.MeshStandardMaterial({map:texF,color:0xffffff,roughness:.7}));
+  plateF.position.z=grosor+0.5;
+  plateA=new THREE.Mesh(cara(),new THREE.MeshStandardMaterial({map:texA,color:0xffffff,roughness:.7}));
+  plateA.rotation.y=Math.PI; plateA.position.z=-0.5;
+  grupo.add(plateF,plateA);
+  if(actual.cat==='cases'){
+    const negro=new THREE.MeshPhongMaterial({color:0x15161a,shininess:70}), lente=new THREE.MeshPhongMaterial({color:0x2b3a55,shininess:120});
+    const camara=new THREE.Mesh(new THREE.BoxGeometry(52,62,7),negro); camara.position.set(-32,116,grosor+3); grupo.add(camara);
+    [132,102].forEach(y=>{const l=new THREE.Mesh(new THREE.CylinderGeometry(11,11,6,32),lente); l.rotation.x=Math.PI/2; l.position.set(-42,y,grosor+8); grupo.add(l)});
+  }
+  if(modeloDe(actual.nombre)==='polo'){
+    const figura=pts=>{const s=new THREE.Shape(); s.moveTo(pts[0][0],360-pts[0][1]); for(let i=1;i<pts.length;i++)s.lineTo(pts[i][0],360-pts[i][1]); s.closePath(); return s};
+    const pieza=(pts,z,c)=>{const g=new THREE.ShapeGeometry(figura(pts)); g.translate(-150,-180,0); const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:c,roughness:.7})); m.position.z=z; grupo.add(m)};
+    pieza([[108,40],[140,70],[128,96],[100,64]], grosor+1.2, col);
+    pieza([[192,40],[160,70],[172,96],[200,64]], grosor+1.2, col);
+    pieza([[143,70],[157,70],[157,124],[143,124]], grosor+1.3, new THREE.Color(col).multiplyScalar(0.8));
+  }
+  actualizarTex();
+  grupo.rotation.y=ang*Math.PI/180;
+}
+function construirTermo(col){
+  const R=60, H=222, P=Math.PI;
+  const mitad=(ini,t)=>new THREE.Mesh(new THREE.CylinderGeometry(R,R,H,64,1,true,ini,P),new THREE.MeshLambertMaterial({map:t}));
+  plateF=mitad(-P/2,texF); plateA=mitad(P/2,texA);
+  const acero=new THREE.MeshPhongMaterial({color:0x9aa0a9,shininess:90}), negro=new THREE.MeshPhongMaterial({color:0x202227,shininess:60});
+  const pieza=(a,b,alto,y,m)=>{const x=new THREE.Mesh(new THREE.CylinderGeometry(a,b,alto,64),m); x.position.y=y; grupo.add(x)};
+  pieza(46,R,16,H/2+8,acero); pieza(44,46,30,H/2+31,negro); pieza(R,R-4,10,-H/2-5,acero);
+  grupo.add(plateF,plateA); grupo.position.y=-16;
+  actualizarTex(); grupo.rotation.y=ang*P/180;
+}
+const imgDe=src=>{
+  if(!imgs[src]){const im=new Image(); im.onload=()=>actualizarTex(); im.src=src; imgs[src]=im}
+  return imgs[src];
+};
+function dibujarLado(cv,l,col){
+  const g=cv.getContext('2d'), W=cv.width, H=cv.height;
+  g.fillStyle=col; g.fillRect(0,0,W,H);
+  const v=lados[l]; if(!v)return;
+  const im=imgDe(v.img); if(!im.complete||!im.naturalWidth)return;
+  const w=v.w/100*W, hh=w*im.height/im.width;
+  g.drawImage(im,v.x/100*W,v.y/100*H,w,hh);
+}
+function actualizarTex(){
+  if(esFoto()){if(grupo)texturasCamisa();return}
+  if(!canvasF)return;
+  const col=hexDe($('#color').value);
+  dibujarLado(canvasF,'frente',col); dibujarLado(canvasA,'atras',col);
+  texF.needsUpdate=true; texA.needsUpdate=true;
+  ajustar();
+}
+// Según el ángulo, muestra si se ve el frente o la espalda
+function pintar(){
+  ang=((ang%360)+360)%360;
+  const frente=Math.cos(ang*Math.PI/180)>=0;
+  if(atrasDe(lado)===frente)lado=frente?'frente':'atras';
+  $('#bF').classList.toggle('sel',frente&&lado!=='manga'); $('#bA').classList.toggle('sel',!frente); $('#bM').classList.toggle('sel',lado==='manga');
+  if(lados[lado])$('#tam').value=lados[lado].w;
+  if(document.activeElement!==$('#txt'))$('#txt').value=lados[claveTexto()]?.texto||'';
+  ajustar();
+}
+function girar(){if(grupo)grupo.rotation.y=ang*Math.PI/180;pintar()}
+function setLado(l){lado=l; ang=atrasDe(l)?180:l==='manga'?330:0; girar()}
+function applyPos(){actualizarTex()}
+const miniatura=p=>p.cat==='camisas'?`<span style="flex:none;width:40px;height:45px;background:url(camisas360.webp?v=4) 0% ${FILA[modeloDe(p.nombre)]*50}% / 400% 300%"></span>`:'';
+let pasoN=1;
+function empezar(){const p=prods.find(x=>x.id===elegido)||prods.find(x=>x.cat===cat); if(p)personalizar(p.id)}
+function paso(n){
+  pasoN=n; $('#mPers').classList.toggle('paso2',n===2);
+  $('#s1').style.fontWeight=n===1?'700':'400'; $('#s2').style.fontWeight=n===2?'700':'400';
+  $('#s1').style.color=n===1?'var(--t)':''; $('#s2').style.color=n===2?'var(--t)':'';
+  $('#btnSig').textContent=n===1?'SIGUIENTE: PERSONALIZAR →':'SIGUIENTE: AGREGAR TALLAS →';
+  ajustar();
+}
+function avanzar(){if(pasoN===1)paso(2);else siguiente()}
+function ponerColores(){
+  const cols=(actual.colores||'').split(',').map(s=>s.trim()).filter(Boolean), antes=$('#color').value;
+  const lista=cols.length?cols:[actual.cat==='camisas'?'Blanco':'Gris'];
+  $('#color').innerHTML=lista.map(c=>`<option>${esc(c)}</option>`).join('');
+  if(lista.includes(antes))$('#color').value=antes;
+  marcarColor();
+}
+function marcarColor(){
+  const sel=$('#color').value; $('#nomColor').textContent=sel;
+  $('#muestras').innerHTML=[...$('#color').options].map((o,i)=>`<button class="muestra${o.value===sel?' on':''}" title="${esc(o.value)}" style="background:${hexDe(o.value)}" onclick="elegirColor(${i})"></button>`).join('');
+}
+function elegirColor(i){$('#color').selectedIndex=i; marcarColor(); construir(); pintar()}
+function ponerModelos(){
+  $('#modelos').innerHTML=prods.filter(p=>p.cat===actual.cat).map(p=>`<button class="modelo${p.id===actual.id?' on':''}" onclick="cambiarModelo(${p.id})">${miniatura(p)}<span>${esc(p.nombre)}<br><b>${COP(p.precio)}</b></span></button>`).join('');
+}
+const atrasDe=k=>k==='atras'||k==='textoAtras';
+const claveTexto=()=>atrasDe(lado)?'textoAtras':'texto';
+const DEF={frente:{x:30,y:30,w:40},atras:{x:30,y:27,w:40},manga:{x:79,y:25,w:11},texto:{x:30,y:52,w:40},textoAtras:{x:30,y:47,w:40}};
+function ponerCategorias(){
+  $('#cats').innerHTML=[['camisas','Camisas'],['termos','Termos'],['cases','Cases']].map(([c,n])=>`<button class="${actual.cat===c?'sel':''}" onclick="cambiarCategoria('${c}')">${n}</button>`).join('');
+}
+function cambiarCategoria(c){
+  if(c===actual.cat)return;
+  const p=prods.find(x=>x.cat===c);
+  if(!p)return $('#pMsg').textContent='Todavía no hay productos en esa categoría. Agrégalos en la zona del equipo.';
+  for(const k in lados)if(lados[k])Object.assign(lados[k],{x:DEF[k].x,y:DEF[k].y});
+  $('#pMsg').textContent=''; $('#color').innerHTML=''; setLado('frente'); cambiarModelo(p.id);
+}
+function cambiarModelo(id){
+  actual=prods.find(p=>p.id===id);
+  const sinMangas=actual.cat!=='camisas'||modeloDe(actual.nombre)==='esqueleto';
+  $('#bM').hidden=sinMangas; if(sinMangas){lados.manga=null; if(lado==='manga')lado='frente'}
+  $('#pNom').textContent=actual.nombre; ponerCategorias(); ponerModelos(); ponerColores(); construir(); pintar();
+  if($('#txt').value)escribir(true);
+}
+const vacio=()=>({frente:null,atras:null,manga:null,texto:null,textoAtras:null});
+function personalizar(id){
+  actual=prods.find(p=>p.id===id); lados=vacio(); lado='frente'; ang=0; vel=0;
+  $('#txt').value=''; delete $('#txtColor').dataset.manual; $('#pMsg').textContent=''; $('#color').innerHTML=''; $('#plantillas').classList.remove('ver');
+  if(!ren3)crearEscena();
+  st.innerHTML='<div id="zona"><span>Zona de<br>Estampado</span><i></i><i></i><i></i><i class="asa"></i></div><div class="lab" id="lab"></div>';
+  st.prepend(ren3.domElement);
+  abrir('mPers'); paso(1); cambiarModelo(id); setTimeout(ajustar,60);
+}
+async function ponerImagen(img){
+  lado=lado==='manga'?'manga':atrasDe(lado)?'atras':'frente';
+  const k=lado, im=await cargarImg(img), d=DEF[k], v=lados[k]; imgs[img]=im;
+  lados[k]={img,x:v?v.x:d.x,y:v?v.y:d.y,w:v?v.w:d.w,r:im.height/im.width};
+  $('#tam').value=lados[k].w; $('#pMsg').textContent=''; paso(2); setLado(k); applyPos();
+}
+// Convierte la frase en imagen; reparte las frases largas en varias líneas
+function textoImg(texto,fuente,color){
+  const lineas=[];
+  texto.split('\n').forEach(parte=>{let l='';parte.split(' ').forEach(p=>{if(l&&(l+' '+p).length>18){lineas.push(l);l=p}else l=l?l+' '+p:p});lineas.push(l)});
+  const c=document.createElement('canvas'), g=c.getContext('2d'), f=`bold 90px "${fuente}", sans-serif`;
+  g.font=f; c.width=Math.ceil(Math.max(...lineas.map(l=>g.measureText(l).width)))+40; c.height=lineas.length*110+20;
+  g.font=f; g.fillStyle=color; g.textBaseline='middle'; g.textAlign='center';
+  lineas.forEach((l,i)=>g.fillText(l,c.width/2,65+i*110));
+  return c;
+}
+// Si el cliente no escoge color: letra blanca en prendas oscuras y negra en claras
+function colorTexto(){
+  if($('#txtColor').dataset.manual)return $('#txtColor').value;
+  const x=hexDe($('#color').value), [r,g,b]=[1,3,5].map(i=>parseInt(x.substr(i,2),16));
+  return r*0.3+g*0.59+b*0.11<130?'#ffffff':'#111111';
+}
+let turno=0;
+async function escribir(sinMover){
+  const t=$('#txt').value, k=claveTexto(), n=++turno;
+  if(!t.trim()){lados[k]=null; if(lado===k)lado=atrasDe(k)?'atras':'frente'; applyPos(); return}
+  const c=textoImg(t,$('#fuente').value,colorTexto()), img=c.toDataURL('image/png'), im=await cargarImg(img);
+  if(n!==turno)return;
+  imgs[img]=im;
+  const v=lados[k], d=DEF[k], r=c.height/c.width;
+  // conserva el tamaño de la letra al seguir escribiendo
+  const w=v?Math.min(100,v.w*c.width/v.px):Math.min(46,c.width*0.075);
+  lados[k]={img,x:v?v.x+(v.w-w)/2:50-w/2,y:v?v.y:d.y,w,r,px:c.width,texto:t};
+  if(sinMover!==true){if(pasoN!==2)paso(2); setLado(k)}
+  $('#tam').value=w; applyPos();
+}
+const PLANTILLAS=[['Logo MATHISA'],['TU NOMBRE','Impact'],['10','Impact'],['Sin límites','Brush Script MT']];
+function verPlantillas(){
+  paso(2);
+  $('#plantillas').innerHTML=PLANTILLAS.map((p,i)=>`<button onclick="usarPlantilla(${i})" style="font-family:'${p[1]||'inherit'}'">${p[0]}</button>`).join('');
+  $('#plantillas').classList.toggle('ver');
+}
+async function usarPlantilla(i){
+  const [texto,fuente]=PLANTILLAS[i];
+  $('#plantillas').classList.remove('ver');
+  if(!fuente){const im=await cargarImg('logo.png'), c=document.createElement('canvas'); c.width=im.width; c.height=im.height; c.getContext('2d').drawImage(im,0,0); return ponerImagen(c.toDataURL('image/png'))}
+  $('#txt').value=texto; $('#fuente').value=fuente; escribir();
+}
+function quitarDiseno(){
+  if(lado==='texto'||lado==='textoAtras'){$('#txt').value=''; turno++}
+  lados[lado]=null; applyPos();
+}
+
+// ===== Recuadro "Zona de Estampado" sobre la prenda =====
+const altoTex=v=>v.w*(v.r||0.9)*0.85; // alto del diseño en % de la textura
+function aPantalla(xp,yp){
+  const atras=atrasDe(lado), u=xp/100; let q;
+  if(esFoto()){
+    const {z,nx,ny,P}=relieve(FILA[modeloDe(actual.nombre)]);
+    const px=(atras?1-u:u)*320, py=(yp/100*800-17.5)/765*360;
+    const zz=z[Math.max(0,Math.min(ny-1,Math.round(py/P)))*nx+Math.max(0,Math.min(nx-1,Math.round(px/P)))];
+    q=new THREE.Vector3(px-160,180-py,atras?-zz:zz);
+  } else if(actual.cat==='termos'){
+    const th=(atras?Math.PI/2:-Math.PI/2)+u*Math.PI;
+    q=new THREE.Vector3(60*Math.sin(th),111-yp/100*222,60*Math.cos(th));
+  } else q=new THREE.Vector3(atras?150-u*300:u*300-150,180-yp/100*360,atras?-1:12);
+  q.applyMatrix4(grupo.matrixWorld).project(cam3);
+  return [(q.x+1)*50,(1-q.y)*50];
+}
+function verZona(){
+  const z=$('#zona'); if(!z||!grupo)return;
+  const centro=atrasDe(lado)?180:lado==='manga'?330:0;
+  if(pasoN!==2||Math.abs(((ang-centro+540)%360)-180)>25){z.style.display='none';return}
+  const v=lados[lado]||{...DEF[lado],r:1.1};
+  grupo.updateMatrixWorld(true); cam3.updateMatrixWorld(true);
+  const a=aPantalla(v.x,v.y), b=aPantalla(v.x+v.w,v.y+altoTex(v));
+  Object.assign(z.style,{display:'block',left:Math.min(a[0],b[0])+'%',top:Math.min(a[1],b[1])+'%',width:Math.abs(b[0]-a[0])+'%',height:Math.abs(b[1]-a[1])+'%'});
+  z.classList.toggle('vacia',!lados[lado]&&lado!=='manga');
+}
+
+// ===== Camiseta 3D continua, construida a partir de tus fotos =====
+function silueta(fila,col){
+  const c=document.createElement('canvas'); c.width=320; c.height=360;
+  const g=c.getContext('2d'); g.drawImage(HOJA,col*320,fila*360,320,360,0,0,320,360);
+  return g.getImageData(0,0,320,360).data;
+}
+function tramos(d,y){
+  const r=[]; let a=-1;
+  for(let x=0;x<=320;x++){const o=x<320&&d[(y*320+x)*4+3]>100; if(o&&a<0)a=x; else if(!o&&a>=0){r.push([a,x-1]);a=-1}}
+  return r;
+}
+const mallas={};
+// Volumen de la prenda: cerrado en los bordes (frente y espalda se unen) y redondeado hacia el centro
+function distancias(d){
+  const W=320,H=360,D=new Float32Array(W*H);
+  for(let i=0;i<W*H;i++)D[i]=d[i*4+3]>100?1e4:0;
+  for(let y=1;y<H;y++)for(let x=1;x<W-1;x++){const i=y*W+x; if(D[i])D[i]=Math.min(D[i],D[i-1]+1,D[i-W]+1,D[i-W-1]+1.41,D[i-W+1]+1.41)}
+  for(let y=H-2;y>=0;y--)for(let x=W-2;x>0;x--){const i=y*W+x; if(D[i])D[i]=Math.min(D[i],D[i+1]+1,D[i+W]+1,D[i+W+1]+1.41,D[i+W-1]+1.41)}
+  return D;
+}
+function relieve(fila){
+  if(mallas[fila])return mallas[fila];
+  const D=distancias(silueta(fila,0)), P=3, nx=108, ny=121, borde=new Uint8Array(nx*ny);
+  let z=new Float32Array(nx*ny);
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    const q=j*nx+i, d=D[Math.min(359,j*P)*320+Math.min(319,i*P)], t=Math.min(Math.max(0,d-5)/44,1);
+    borde[q]=d<=5?1:0; z[q]=48*Math.sqrt(1-(1-t)*(1-t));
+  }
+  for(let k=0;k<14;k++){
+    const n=z.slice();
+    for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const q=j*nx+i; if(!borde[q])n[q]=(z[q]*2+z[q-1]+z[q+1]+z[q-nx]+z[q+nx])/6}
+    z=n;
+  }
+  return mallas[fila]={z,nx,ny,P};
+}
+function cara(fila,atras){
+  const {z,nx,ny,P}=relieve(fila), pos=[], uv=[], ind=[];
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    const px=Math.min(319,i*P), py=Math.min(359,j*P);
+    pos.push(px-160, 180-py, (atras?-1:1)*z[j*nx+i]);
+    uv.push(atras?1-px/320:px/320, 1-(17.5+py/360*765)/800);
+  }
+  for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){
+    const a=j*nx+i, b=a+1, c=a+nx, d=c+1;
+    if(atras)ind.push(a,b,c, b,d,c); else ind.push(a,c,b, b,c,d);
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  g.setIndex(ind); g.computeVertexNormals(); return g;
+}
+function construirCamisa(){
+  if(!HOJA.complete||!HOJA.naturalWidth)return;
+  if(grupo)scene3.remove(grupo);
+  grupo=new THREE.Group(); scene3.add(grupo);
+  const fila=FILA[modeloDe(actual.nombre)];
+  luzA.intensity=0.9; luzD.intensity=0.14;
+  const mat=t=>new THREE.MeshBasicMaterial({map:t,alphaTest:0.5});
+  plateF=new THREE.Mesh(cara(fila,false),mat(texF));
+  plateA=new THREE.Mesh(cara(fila,true),mat(texA));
+  grupo.add(plateF,plateA);
+  grupo.rotation.y=ang*Math.PI/180;
+  texturasCamisa();
+}
+function texturasCamisa(){
+  const fila=FILA[modeloDe(actual.nombre)], col=colorCamisa($('#color').value);
+  const img=src=>{const i=imgDe(src);return i.complete&&i.naturalWidth?i:null};
+  pintarCamisa(canvasF,fila,0,col,lados,img);
+  pintarCamisa(canvasA,fila,180,col,lados,img);
+  texF.needsUpdate=true; texA.needsUpdate=true; ajustar();
+}
+
+function mover(dx,dy){
+  if(!lados[lado])return $('#pMsg').textContent='Primero sube tu imagen.';
+  lados[lado].x=Math.min(100,Math.max(-50,lados[lado].x+dx));
+  lados[lado].y=Math.min(100,Math.max(-50,lados[lado].y+dy));
+  applyPos();
+}
+function leerImg(file){
+  return new Promise(res=>{
+    const fr=new FileReader();
+    fr.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,500/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/png'))};im.src=fr.result};
+    fr.readAsDataURL(file);
+  });
+}
+$('#file').onchange=async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  await ponerImagen(await leerImg(f)); e.target.value='';
+};
+$('#tam').oninput=e=>{if(lados[lado]){lados[lado].w=+e.target.value;applyPos()}};
+$('#color').onchange=()=>{construir();pintar()};
+
+// Rayo desde el dedo o mouse hasta la prenda
+function golpe(e){
+  const r=st.getBoundingClientRect();
+  const v=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
+  const rc=new THREE.Raycaster(); rc.setFromCamera(v,cam3);
+  const hits=rc.intersectObjects([plateF,plateA],false);
+  return hits.length?hits[0]:null;
+}
+// Arrastrar el diseño lo mueve; arrastrar la prenda la gira
+st.addEventListener('pointerdown',e=>{
+  vel=0; ultX=e.clientX;
+  if(e.target.closest('#zona')&&lados[lado]){
+    const v=lados[lado], z=$('#zona');
+    drag3={x0:e.clientX,y0:e.clientY,lx:v.x,ly:v.y,w0:v.w,asa:e.target.classList.contains('asa'),
+      ex:z.offsetWidth/st.clientWidth*100/v.w, ey:z.offsetHeight/st.clientHeight*100/altoTex(v)};
+    st.setPointerCapture(e.pointerId); return;
+  }
+  const h=golpe(e);
+  if(h){
+    const u=h.uv.x*100, vv=(1-h.uv.y)*100;
+    const k=(h.object===plateA?['textoAtras','atras']:['texto','manga','frente']).find(k=>{const v=lados[k];return v&&u>=v.x&&u<=v.x+v.w&&vv>=v.y&&vv<=v.y+altoTex(v)});
+    if(k){
+      lado=k; pintar(); const v=lados[k];
+      drag3={x0:e.clientX,y0:e.clientY,lx:v.x,ly:v.y,ex:1,ey:1};
+      st.setPointerCapture(e.pointerId); return;
+    }
+  }
+  if(lado==='manga')lado='frente';
+  rot={x:e.clientX,a:ang};
+  st.setPointerCapture(e.pointerId);
+});
+st.addEventListener('pointermove',e=>{
+  if(drag3){
+    const v=lados[lado], dx=(e.clientX-drag3.x0)/st.clientWidth*100/drag3.ex, dy=(e.clientY-drag3.y0)/st.clientHeight*100/drag3.ey;
+    if(drag3.asa){v.w=Math.min(100,Math.max(5,drag3.w0+dx)); $('#tam').value=v.w}
+    else {v.x=drag3.lx+dx; v.y=drag3.ly+dy}
+    applyPos(); return;
+  }
+  if(rot){vel=(e.clientX-ultX)*0.6; ultX=e.clientX; ang+=vel; girar()}
+});
+function inercia(){if(rot||Math.abs(vel)<0.15||!$('#mPers').classList.contains('on'))return; vel*=0.94; ang+=vel; girar(); requestAnimationFrame(inercia)}
+const soltar=()=>{const giraba=rot; drag3=null; rot=null; if(giraba)requestAnimationFrame(inercia)};
+st.addEventListener('pointerup',soltar);
+st.addEventListener('pointercancel',soltar);
+
+const CARAS=['frente','texto','atras','textoAtras','manga'];
+const NOMBRE_CAPA={frente:'frente',texto:'texto frente',atras:'espalda',textoAtras:'texto espalda',manga:'manga'};
+// Medidas del diseño respecto al tamaño de la prenda
+function medidas(cat,nom,k,g,r){
+  let x0,x1,y0,y1;
+  if(cat==='camisas'){
+    const d=silueta(FILA[modeloDe(nom)],atrasDe(k)?3:0); let a=320,b=0,c=360,e=0;
+    for(let y=0;y<360;y+=2)for(let x=0;x<320;x+=2)if(d[(y*320+x)*4+3]>100){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);e=Math.max(e,y)}
+    x0=a/3.2; x1=b/3.2; y0=(17.5+c/360*765)/8; y1=(17.5+e/360*765)/8;
+  } else {const q=cat==='termos'?[0,0,300,360]:[80,20,220,340]; x0=q[0]/3; x1=q[2]/3; y0=q[1]/3.6; y1=q[3]/3.6}
+  const alto=g.w*r*0.85, p=(n,t)=>Math.round(n/t*100), an=x1-x0, al=y1-y0;
+  return `ancho ${p(g.w,an)}% y alto ${p(alto,al)}% de la prenda; a ${p(g.x-x0,an)}% del borde izquierdo y ${p(g.y-y0,al)}% del borde de arriba`;
+}
+function siguiente(){
+  const camisa=actual.cat==='camisas';
+  const t=camisa?['S','M','L','XL','XXL']:['Unidades'];
+  $('#tallas').innerHTML=`<table><tr><th></th>${t.map(x=>`<th>${x}</th>`).join('')}</tr><tr><th>Cant.</th>${t.map(x=>`<td><input type="number" min="0" max="500" value="0" data-t="${camisa?'Talla '+x:'Estándar'}" oninput="sumar()"></td>`).join('')}</tr></table>`;
+  $('#tNom').textContent=actual.nombre; $('#tPrecio').textContent=COP(actual.precio); $('#tColor').textContent=$('#color').value;
+  $('#tPos').innerHTML=CARAS.filter(k=>lados[k]).map(k=>esc(NOMBRE_CAPA[k]+': '+medidas(actual.cat,actual.nombre,k,lados[k],lados[k].r))).join('<br>')||'Sin diseño';
+  $('#tNota').value=''; $('#tMsg').textContent=''; sumar();
+  const vuelve=lado; setLado(!lados.frente&&!lados.texto&&!lados.manga&&(lados.atras||lados.textoAtras)?'atras':'frente'); ren3.render(scene3,cam3);
+  $('#vistaPrev').src=ren3.domElement.toDataURL('image/png'); setLado(vuelve);
+  abrir('mTallas');
+}
+const cantidades=()=>[...document.querySelectorAll('#tallas input')].map(i=>({talla:i.dataset.t,n:Math.max(0,Math.floor(+i.value||0))})).filter(x=>x.n);
+function sumar(){
+  const n=cantidades().reduce((a,x)=>a+x.n,0);
+  $('#tCant').textContent=n; $('#tEnvio').textContent=COP(n?cfg.envio:0); $('#tTot').textContent=COP(n*actual.precio+(n?cfg.envio:0));
+}
+function finalizar(){
+  const c=cantidades(); if(!c.length)return $('#tMsg').textContent='Escribe cuántas unidades quieres.';
+  const con=CARAS.filter(k=>lados[k]), diseno=con.length?Object.fromEntries(con.map(k=>[k,{...lados[k]}])):null, nota=$('#tNota').value.trim();
+  const largo=carrito.length;
+  c.forEach(x=>carrito.push({pid:actual.id,cat:actual.cat,nom:actual.nombre,precio:actual.precio,talla:x.talla,color:$('#color').value,nota,diseno,qty:x.n}));
+  if(!save('mx_carrito',carrito)){carrito.length=largo;return}
+  cerrar('mTallas'); cerrar('mPers'); abrir('mCart');
+}
+
+// ===== Carrito =====
+function thumbs(d){if(!d||typeof d!=='object')return '';return CARAS.filter(k=>d[k]).map(k=>`<img src="${d[k].img}" alt="" title="${k}">`).join('')}
+function renderCart(){
+  document.querySelectorAll('.badge').forEach(b=>b.textContent=carrito.reduce((a,i)=>a+i.qty,0));
+  $('#lista').innerHTML=carrito.length?carrito.map((i,k)=>`<div class="item">${thumbs(i.diseno)}<div style="flex:1"><div>${esc(i.nom)}</div><div class="tag">${esc(i.talla)}${i.color?' · '+esc(i.color):''} · ${COP(i.precio)}${i.diseno?' · con diseño':''}</div></div><button class="mini" onclick="cant(${k},-1)">−</button> ${i.qty} <button class="mini" onclick="cant(${k},1)">+</button> <button class="mini" onclick="quitar(${k})">Quitar</button></div>`).join(''):'<p class="tag">Tu carrito está vacío.</p>';
+  const s=carrito.reduce((a,i)=>a+i.precio*i.qty,0), env=carrito.length?cfg.envio:0;
+  $('#sub').textContent=COP(s); $('#envT').textContent=COP(env); $('#tot').textContent=COP(s+env);
+}
+function cant(k,d){carrito[k].qty=Math.max(1,carrito[k].qty+d);save('mx_carrito',carrito);renderCart()}
+function quitar(k){carrito.splice(k,1);save('mx_carrito',carrito);renderCart()}
+
+// Sube el diseño a Supabase Storage y devuelve su ruta
+async function subirDiseno(durl){
+  const blob=await (await fetch(durl)).blob();
+  const path=`${Date.now()}-${Math.random().toString(36).slice(2,8)}.png`;
+  const {error}=await sb.storage.from('disenos').upload(path,blob,{contentType:'image/png'});
+  if(error)throw error;
+  return path;
+}
+
+const cargarImg=src=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src});
+async function mockupPNG(item,l){
+  const cat=item.cat||'camisas', d=item.diseno[l], camisa=cat==='camisas', W=680, H=800;
+  const s=document.createElement('canvas'); s.width=W; s.height=H+130;
+  const o=s.getContext('2d'); o.fillStyle='#d9dbe0'; o.fillRect(0,0,W,H+130);
+  const im=await cargarImg(d.img), w=d.w/100*W, alto=w*im.height/im.width, x=d.x/100*W, y=d.y/100*H;
+  if(camisa){
+    await HOJA.decode();
+    const c=document.createElement('canvas'); c.width=W; c.height=H;
+    pintarCamisa(c,FILA[modeloDe(item.nom)],atrasDe(l)?180:0,colorCamisa(item.color),{[l]:d},()=>im);
+    o.drawImage(c,0,0);
+  } else if(cat==='termos'){
+    o.fillStyle=hexDe(item.color); o.fillRect(0,0,W,H); o.drawImage(im,x,y,w,alto);
+  } else {
+    const q=cat==='termos'?[90,30,210,330,36]:[80,20,220,340,44], kx=W/300, ky=H/360;
+    const a=q[0]*kx, b=q[1]*ky, c=q[2]*kx, e=q[3]*ky, r=q[4]*kx;
+    o.save(); o.beginPath(); o.moveTo(a+r,b); o.arcTo(c,b,c,e,r); o.arcTo(c,e,a,e,r); o.arcTo(a,e,a,b,r); o.arcTo(a,b,c,b,r); o.closePath();
+    o.fillStyle=hexDe(item.color); o.fill(); o.clip(); o.drawImage(im,x,y,w,alto); o.restore();
+  }
+  o.setLineDash([10,8]); o.lineWidth=3; o.strokeStyle='#6d5ce7'; o.strokeRect(x,y,w,alto);
+  // Ficha al pie de la imagen
+  o.fillStyle='#fff'; o.fillRect(0,H,W,130); o.fillStyle='#111'; o.font='bold 22px Arial';
+  o.fillText(`${item.nom} · ${item.talla||''} · ${item.color||''} · ${NOMBRE_CAPA[l].toUpperCase()}`,16,H+32,W-32);
+  o.font='19px Arial';
+  medidas(cat,item.nom,l,d,im.height/im.width).split('; ').forEach((t,i)=>o.fillText(t,16,H+66+i*30,W-32));
+  return s.toDataURL('image/png');
+}
+
+async function pedir(){
+  const v=['#cN','#cT','#cC','#cD'].map(s=>$(s).value.trim());
+  if(!carrito.length)return msg('Tu carrito está vacío.');
+  if(v.some(x=>!x))return msg('Completa nombre, celular, ciudad y dirección.');
+  const btn=$('#btnPedir'); btn.disabled=true; btn.textContent='Registrando venta...';
+  try{
+    const items=[];
+    for(const i of carrito){
+      let d=null;
+      if(i.diseno){
+        d={};
+        for(const k of CARAS){
+          const g=i.diseno[k]; if(!g) continue;
+          const vista=await mockupPNG(i,k);
+          const im=await cargarImg(g.img);
+          d[k]={path:await subirDiseno(g.img),mockup:await subirDiseno(vista),x:g.x,y:g.y,w:g.w,texto:g.texto||'',medidas:medidas(i.cat||'camisas',i.nom,k,g,im.height/im.width)};
+        }
+      }
+      items.push({nombre:i.nom,nota:i.nota||'',talla:i.talla,color:i.color||'',precio:i.precio,cantidad:i.qty,diseno:d&&Object.keys(d).length?d:null});
+    }
+    const total=carrito.reduce((a,i)=>a+i.precio*i.qty,0)+cfg.envio;
+    const codigo='MX-'+Date.now().toString(36).toUpperCase().slice(-6);
+    const {error}=await sb.from('pedidos').insert({codigo,cliente:v[0],celular:v[1],ciudad:v[2],direccion:v[3],pago:$('#cP').value,notas:$('#cO').value.trim(),items,total,estado:'Nuevo'});
+    if(error)throw error;
+    const resumen=`Hola MATHISA, acabo de hacer el pedido ${codigo}. Total: ${COP(total)}. Nombre: ${v[0]}. Celular: ${v[1]}.`;
+    carrito=[]; save('mx_carrito',carrito); renderCart(); cerrar('mCart');
+    $('#okCod').textContent=codigo; $('#okWa').href=waLink(resumen); abrir('mOk');
+  }catch(e){
+    console.error(e); msg('No se pudo registrar la venta. Revisa tu conexión e intenta de nuevo.');
+  }finally{
+    btn.disabled=false; btn.textContent='Confirmar compra';
+  }
+}
+
+// ===== Modales =====
+function abrir(id){$('#'+id).classList.add('on');renderCart()}
+function cerrar(id){$('#'+id).classList.remove('on')}
+
+// ===== Administrador =====
+// ===== Seguir pedido =====
+async function seguir(){
+  const c=$('#codP').value.trim();
+  if(!c)return $('#resP').textContent='Escribe tu código de pedido.';
+  const {data,error}=await sb.rpc('estado_pedido',{p_codigo:c});
+  if(error)return $('#resP').textContent='No se pudo consultar. Intenta de nuevo.';
+  if(!data||!data.length)return $('#resP').textContent='No encontramos ese código. Revísalo e intenta de nuevo.';
+  const p=data[0];
+  $('#resP').innerHTML=`Pedido <b>${esc(p.codigo)}</b> · Estado: <b>${esc(p.estado)}</b> · Fecha: ${new Date(p.creado).toLocaleDateString('es-CO')}`;
+}
+
+function irSeguir(){$('#resP').textContent='';abrir('mSeguir');setTimeout(()=>$('#codP').focus(),200)}
+
+// ===== Inicio =====
+document.querySelectorAll('nav button[data-c]').forEach(b=>b.onclick=()=>ir(b.dataset.c));
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tabAdm(b.dataset.t));
+$('#btnPedir').onclick=pedir;
+cargar();
+</script>
+</body>
+</html>

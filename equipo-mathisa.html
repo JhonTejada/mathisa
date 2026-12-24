@@ -79,7 +79,7 @@ const sb=supabase.createClient(SB_URL,SB_KEY);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COP=n=>'$'+Number(n).toLocaleString('es-CO');
-const dTxt=d=>Object.entries(d).map(([k,v])=>`${k}: izquierda ${Math.round(v.x)}%, arriba ${Math.round(v.y)}%, tamaño ${Math.round(v.w)}%`).join('; ');
+const dTxt=d=>Object.entries(d).map(([k,v])=>`${k}${v.texto?' «'+v.texto+'»':''}: ${v.medidas||`izquierda ${Math.round(v.x)}%, arriba ${Math.round(v.y)}%, tamaño ${Math.round(v.w)}%`}`).join(' | ');
 const waCli=(celular,texto)=>{let n=String(celular||'').replace(/\D/g,'');if(n.length===10)n='57'+n;return `https://wa.me/${n}?text=${encodeURIComponent(texto||'')}`};
 
 let cfg={whatsapp:'',envio:0}, sesion=null, tabA='inicio', editId=null, adm=[], pedidosCache=[], clientesCache=[];
